@@ -1,0 +1,3 @@
+<x-auth :title="__('Log in')"><form method="post" class="fm">@csrf<h2 style="font-size:24px">{{ __('Log in') }}</h2>
+<x-f :l="__('Email')" n="email" type="email" autocomplete="username" required autofocus/><x-f :l="__('Password')" n="password" type="password" autocomplete="current-password" required/>
+<button class="b p"><x-ico n="go"/>{{ __('Log in') }}</button><div class="kv"><a class="link" href="{{ route('password.request') }}"><x-ico n="lock" s="17"/>{{ __('Forgot password') }}</a>@if (config('asetra.signup'))<a class="link" href="{{ route('signup') }}"><x-ico n="plus" s="17"/>{{ __('Try it free') }}</a>@endif</div></form></x-auth>

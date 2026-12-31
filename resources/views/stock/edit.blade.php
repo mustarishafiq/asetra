@@ -1,0 +1,1 @@
+<x-pop :title="__('Edit :what', ['what' => $i->name])" :action="route('stationery.update', $i)" key="stationery">@include('stock.fields')<x-slot:foot><button class="b p"><x-ico n="check"/>{{ __('Save') }}</button></x-slot></x-pop>

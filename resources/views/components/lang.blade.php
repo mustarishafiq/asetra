@@ -1,0 +1,1 @@
+<div class="seg" role="group" aria-label="{{ __('Language') }}">@foreach (['en' => 'EN', 'ms' => 'BM'] as $k => $l)<form method="post" action="{{ route('language', $k) }}">@csrf<button aria-pressed="{{ app()->getLocale() === $k ? 'true' : 'false' }}" aria-label="{{ config("app.locales.$k") }}">{{ $l }}</button></form>@endforeach</div>

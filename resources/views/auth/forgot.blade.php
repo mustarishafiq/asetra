@@ -1,0 +1,2 @@
+<x-auth :title="__('Forgot password')"><form method="post" action="{{ route('password.email') }}" class="fm">@csrf<div><h2 style="font-size:24px">{{ __('Forgot password') }}</h2><p class="dim">{{ __('We will email you a link to set a new one.') }}</p></div><x-f :l="__('Email')" n="email" type="email" required autofocus/>
+<button class="b p"><x-ico n="mail"/>{{ __('Send link') }}</button><a class="link" href="{{ route('login') }}"><x-ico n="left" s="17"/>{{ __('Back to log in') }}</a></form></x-auth>

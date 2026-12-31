@@ -1,0 +1,1 @@
+<x-pop :title="__('Edit :what', ['what' => $l->name])" :action="route('licences.update', $l)" key="licences">@include('licences.fields')<x-slot:foot><button class="b" formaction="{{ route('licences.delete', $l) }}" formnovalidate data-sure><x-ico n="bin"/><span>{{ __('Delete') }}</span></button><button class="b p"><x-ico n="check"/>{{ __('Save') }}</button></x-slot></x-pop>

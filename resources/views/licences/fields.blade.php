@@ -1,0 +1,4 @@
+<div class="fg"><x-f :l="__('Name')" n="name" :v="$l?->name" maxlength="80" placeholder="Microsoft 365" required/><x-f :l="__('Used for')" n="use" :v="$l?->use" :opts="['' => __('Choose')] + collect(config('asetra.uses'))->mapWithKeys(fn ($u) => [$u => __($u)])->all()"/>
+<x-f :l="__('Licence key')" n="key" full maxlength="500" autocomplete="off" spellcheck="false" :placeholder="$l?->key ? __('Leave empty to keep the current key') : 'XXXXX-XXXXX-XXXXX'" :hint="__('Stored encrypted. Every view is recorded.')"/>
+<x-f :l="__('Seats')" n="seats" :v="$l?->seats ?? 1" type="number" min="1" inputmode="numeric" required/><x-f :l="__('Yearly cost (RM)')" n="cost" :v="$l ? number_format($l->cost / 100, 2, '.', '') : null" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" required/>
+<x-f :l="__('Expires on')" n="ends_on" type="date" :v="$l?->ends_on?->toDateString()" :hint="__('Leave empty if it never expires.')"/></div>

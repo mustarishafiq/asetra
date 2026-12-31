@@ -1,0 +1,1 @@
+<x-tag :b="['free' => [__('Free'), 'blue'], 'trial' => [__('Trial'), 'amber'], 'active' => [__('Active'), 'green'], 'late' => [__('Payment overdue'), 'red'], 'ended' => [__('Ended'), 'grey'], 'blocked' => [__('Suspended'), 'red']][$t->state()]"/>

@@ -1,0 +1,1 @@
+@props(['u', 's' => ''])<span {{ $attributes->class(['fc', $s, 'h'.($u?->hue() ?? 0)]) }} aria-hidden="true">@if ($u?->face)<svg viewBox="0 0 48 48"><use href="#f-{{ $u->face }}"/></svg>@else{{ $u?->initials() }}@endif</span>

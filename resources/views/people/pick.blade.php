@@ -1,0 +1,2 @@
+<span data-total="{{ trans_choice('{1} 1 person|[0,*] :n people', $n, ['n' => number_format($n)]) }}" hidden></span>
+@forelse ($rows as $u)<button type="button" class="r s" data-id="{{ $u->id }}"><span class="who tx"><x-face :$u/><span class="tx"><strong>{{ $u->name }}</strong><small>{{ $u->sub() }}</small></span></span><x-ico n="right" s="16"/></button>@empty<p class="dim" style="padding:12px 10px">{{ __('Nobody matches. Try part of the name.') }}</p>@endforelse

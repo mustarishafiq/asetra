@@ -1,0 +1,5 @@
+<x-auth :title="__('Try it free')" wide><form method="post" class="fm w">@csrf<div><h2 style="font-size:24px">{{ __('Try it free for :n days', ['n' => $days]) }}</h2><p class="dim">{{ __('No card needed. You can change the plan later.') }}</p></div>
+@php($at = old('plan', $plans[1]->id ?? $plans[0]->id))<x-cycle :at="old('cycle', 'month')"/>
+<div class="g3">@foreach ($plans as $p)<x-plan-card :$p :on="$p->id == $at" :cycle="old('cycle', 'month')"/>@endforeach</div>
+<div class="card pad fg"><x-f :l="__('Company name')" n="team" maxlength="80" autocomplete="organization" required/><x-f :l="__('Your name')" n="name" maxlength="80" autocomplete="name" required/><x-f :l="__('Work email')" n="email" type="email" autocomplete="username" required/><x-f :l="__('Password')" n="password" type="password" minlength="8" autocomplete="new-password" :hint="__('At least 8 characters.')" required/></div>
+<div class="kv" style="align-items:center"><a class="link" href="{{ route('login') }}"><x-ico n="left" s="17"/>{{ __('Log in') }}</a><button class="b p" style="min-width:200px"><x-ico n="check"/>{{ __('Start trial') }}</button></div></form></x-auth>

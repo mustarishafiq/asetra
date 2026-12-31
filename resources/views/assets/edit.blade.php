@@ -1,0 +1,2 @@
+<x-pop :title="__('Edit :what', ['what' => $a->tag])" :action="route('assets.update', $a)" key="assets">@include('assets.fields')
+<x-slot:foot>@if (in_array($a->status, ['free', 'retired'], true))<button class="b" formaction="{{ route('assets.retire', $a) }}" formnovalidate @if ($a->status === 'free') data-sure @endif><x-ico :n="$a->status === 'free' ? 'ban' : 'renew'"/><span>{{ $a->status === 'free' ? __('Retire') : __('Back in service') }}</span></button>@endif<button class="b p"><x-ico n="check"/>{{ __('Save') }}</button></x-slot></x-pop>
