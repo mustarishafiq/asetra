@@ -6,12 +6,12 @@ use App\Models\Pay;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
 
-/** senangPay, cara sambungan manual. Rujukan: guide.senangpay.com. Alamat pulangan dan berita diisi dalam papan pemuka mereka. */
+/** Akaun senangPay yang lama, cara sambungan manual. Akaun baharu guna Doku. Rujukan: guide.senangpay.com. Alamat pulangan dan berita diisi dalam papan pemuka mereka. */
 class Senangpay extends Gateway
 {
     protected function host(): string
     {
-        return $this->link->test ? 'https://sandbox.senangpay.my' : 'https://app.senangpay.my';
+        return 'https://app.senangpay.my';
     }
 
     protected function auth(PendingRequest $h): PendingRequest
@@ -27,7 +27,7 @@ class Senangpay extends Gateway
             $this->link->algo = $a;
             $r = $this->ask('ASETRA-CHECK');
             $why = self::text($r, 'msg');
-            if (self::text($r, 'status') === '1' || preg_match('/not found|no (record|order|transaction|data)|not exist/i', $why)) {
+            if (self::text($r, 'status') === '1' || (! preg_match('/merchant|hash/i', $why) && preg_match('/not found|no (record|order|transaction|data)|not exist/i', $why))) {
                 return;
             }
         }
@@ -38,7 +38,7 @@ class Senangpay extends Gateway
     {
         $d = ['detail' => str_replace(' ', '_', self::title($p)), 'amount' => self::rm($p), 'order_id' => $p->code];
 
-        return ['ref' => $p->code, 'url' => $this->host().'/payment/'.rawurlencode($this->link->account).'?'.http_build_query($d + ['hash' => $this->hash($this->link->secret.implode('', $d)), 'name' => self::who($p), 'email' => self::email($p), 'phone' => ''])];
+        return ['ref' => $p->code, 'url' => $this->host().'/payment/'.rawurlencode($this->link->account).'?'.http_build_query($d + ['hash' => $this->hash($this->link->secret.implode('', $d)), 'name' => self::who($p), 'email' => self::email($p), 'phone' => (string) $p->user?->phone])];
     }
 
     public function find(Pay $p): Fact

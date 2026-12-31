@@ -16,6 +16,8 @@ class User extends Authenticatable implements HasLocalePreference
 {
     use Notifiable;
 
+    public const PHONE = '/^\+[1-9]\d{8,14}$/';
+
     protected $guarded = ['id'];
 
     protected $attributes = ['active' => true, 'role' => 'staff'];
@@ -108,5 +110,15 @@ class User extends Authenticatable implements HasLocalePreference
     public function hue(): int
     {
         return $this->id % 6;
+    }
+
+    /** "012-345 6789" kepada "+60123456789". */
+    public static function phone(mixed $s): string
+    {
+        $n = preg_replace('/[^\d+]/', '', is_string($s) ? $s : '');
+
+        return match (true) {
+            $n === '' => '', $n[0] === '+' => $n, $n[0] === '0' => '+6'.$n, default => '+'.$n
+        };
     }
 }

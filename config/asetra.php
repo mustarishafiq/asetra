@@ -44,10 +44,11 @@ return [
     'seller' => env('ASETRA_SELLER', ''),
     // gateway bayaran: nama, warna monogram, medan kunci, dan sama ada kunci ujian dipilih sendiri
     'gateways' => [
-        'bayarcash' => ['name' => 'Bayarcash', 'hue' => 1, 'test' => true, 'fields' => ['account' => 'Portal key', 'secret' => 'API token', 'sign' => 'API secret key']],
-        'senangpay' => ['name' => 'senangPay', 'hue' => 0, 'test' => true, 'fields' => ['account' => 'Merchant ID', 'secret' => 'Secret key']],
-        'securepay' => ['name' => 'SecurePay', 'hue' => 2, 'test' => true, 'fields' => ['account' => 'UID', 'secret' => 'Auth token', 'sign' => 'Checksum token']],
-        'billplz' => ['name' => 'Billplz', 'hue' => 3, 'test' => true, 'fields' => ['account' => 'Collection ID', 'secret' => 'Secret key', 'sign' => 'X Signature key']],
-        'chip' => ['name' => 'CHIP', 'hue' => 5, 'test' => false, 'fields' => ['account' => 'Brand ID', 'secret' => 'Secret key']],
+        'bayarcash' => ['name' => 'Bayarcash', 'hue' => 1, 'test' => true, 'hint' => 'In the Bayarcash menu: Developers, Portals for the Portal Key. Developers, Integration for the other two.', 'fields' => ['account' => 'Portal Key', 'secret' => 'Personal Access Token', 'sign' => 'API Secret Key']],
+        'doku' => ['name' => 'senangPay', 'hue' => 0, 'test' => true, 'hint' => 'For accounts on the DOKU dashboard. All three are in Settings, API Keys.', 'fields' => ['account' => 'Client ID', 'secret' => 'API key', 'sign' => 'Secret key']],
+        'senangpay' => ['name' => 'senangPay (old)', 'hue' => 0, 'test' => false, 'hint' => 'For older accounts that have a Merchant ID.', 'fields' => ['account' => 'Merchant ID', 'secret' => 'Secret key']],
+        'securepay' => ['name' => 'SecurePay', 'hue' => 2, 'test' => true, 'hint' => 'All three are in your SecurePay API credentials.', 'fields' => ['account' => 'UID', 'secret' => 'Auth token', 'sign' => 'Checksum token']],
+        'billplz' => ['name' => 'Billplz', 'hue' => 3, 'test' => true, 'hint' => 'X Signature must be turned on in your Billplz account.', 'fields' => ['account' => 'Collection ID', 'secret' => 'Secret key', 'sign' => 'X Signature key']],
+        'chip' => ['name' => 'CHIP', 'hue' => 5, 'test' => false, 'hint' => 'In portal.chip-in.asia, open Developers for both.', 'fields' => ['account' => 'Brand ID', 'secret' => 'Secret key']],
     ],
 ];

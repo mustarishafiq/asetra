@@ -21,7 +21,7 @@ class Chip extends Gateway
 
     public function check(): void
     {
-        $this->call('get', '/payment_methods/', ['brand_id' => $this->link->account, 'currency' => 'MYR', 'amount' => 1000]);
+        $this->call('get', '/payment_methods/', ['brand_id' => $this->link->account, 'currency' => 'MYR', 'amount' => 1000])->json('available_payment_methods') || throw new GatewayError(__('This CHIP brand has no payment method turned on yet.'));
         // Kunci untuk menyemak tandatangan berita. Jawapannya teks PEM dalam bentuk JSON.
         $key = json_decode($this->call('get', '/public_key/')->body(), true);
         is_string($key) && str_contains($key, 'PUBLIC KEY') || throw $this->strange();

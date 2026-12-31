@@ -212,13 +212,24 @@ class PayDesk
     public static function sync(): int
     {
         $n = 0;
+        $skip = [];
         $rows = Pay::where(fn ($q) => self::watched($q))->where(fn ($q) => $q->whereNull('checked_at')->orWhere('checked_at', '<', now()->subMinutes(4)))->where('created_at', '<', now()->subMinutes(2))->with(['link', 'bill'])->orderBy('checked_at')->take(60)->get();
         foreach ($rows as $p) {
             // Semakan makin jarang apabila cubaan makin lama.
             if ($p->checked_at && $p->created_at->lt(now()->subHour()) && $p->checked_at->gt(now()->subMinutes(50))) {
                 continue;
             }
-            rescue(fn () => self::check($p), report: false);
+            if (isset($skip[$p->pay_link_id])) {
+                continue;
+            }
+            try {
+                self::check($p);
+            } catch (GatewayError $e) {
+                // Gateway sibuk atau menolak kunci. Yang lain di situ dicuba pada pusingan seterusnya.
+                $e->gone || $skip[$p->pay_link_id] = true;
+            } catch (\Throwable $e) {
+                report($e);
+            }
             $n++;
         }
         Pay::where('status', 'open')->where('created_at', '<=', now()->subDays(3))->update(['status' => 'closed']);

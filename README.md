@@ -74,9 +74,10 @@ Sambung di `/owner/invoices`, butang **Sambung**. Satu gateway aktif pada satu m
 
 | Gateway | Kunci yang diperlukan | Nota |
 | --- | --- | --- |
-| Bayarcash | Portal key, API token, API secret key | |
-| senangPay | Merchant ID, Secret key | Salin Return URL dan Callback URL yang ditunjuk selepas disambung ke profil senangPay |
-| SecurePay | UID, Auth token, Checksum token | |
+| Bayarcash | Portal Key, Personal Access Token, API Secret Key | Cara bayaran diambil dari portal, boleh dihidupkan atau dimatikan selepas disambung |
+| senangPay | Client ID, API key, Secret key | Akaun baharu di atas DOKU. Salin alamat webhook yang ditunjuk ke Settings, Webhook |
+| senangPay (lama) | Merchant ID, Secret key | Salin Return URL dan Callback URL yang ditunjuk selepas disambung ke profil senangPay |
+| SecurePay | UID, Auth token, Checksum token | Pembayar diminta nombor telefon sekali |
 | Billplz | Collection ID, Secret key, X Signature key | Wajib alamat https awam |
 | CHIP | Brand ID, Secret key | Kunci sendiri menentukan ujian atau sebenar |
 

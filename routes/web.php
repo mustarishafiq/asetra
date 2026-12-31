@@ -55,7 +55,7 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::get('people/pick', [C\PeopleController::class, 'pick'])->name('people.pick');
     Route::get('people/{user}', [C\PeopleController::class, 'show'])->whereNumber('user')->name('people.show');
 
-    Route::get('pay/go/{code}', [C\PayController::class, 'go'])->name('pay.go');
+    Route::match(['get', 'post'], 'pay/go/{code}', [C\PayController::class, 'go'])->name('pay.go');
     Route::match(['get', 'post'], 'pay/demo/{code}', [C\PayController::class, 'demo'])->name('pay.demo');
     Route::middleware('can:stock')->group(function () {
         Route::get('stationery/buy', [C\StockController::class, 'buy'])->name('stationery.buy');
@@ -155,6 +155,7 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         Route::get('invoices', [C\OwnerController::class, 'invoices'])->name('invoices');
         Route::get('payments', [C\PayController::class, 'manage'])->name('pay');
         Route::post('payments', [C\PayController::class, 'connect'])->middleware('throttle:20,1');
+        Route::post('payments/ways', [C\PayController::class, 'ways'])->name('pay.ways');
         Route::post('payments/off', [C\PayController::class, 'disconnect'])->name('pay.off');
         Route::post('payments/try', [C\PayController::class, 'try'])->middleware('throttle:20,1')->name('pay.try');
         Route::get('payments/{pay}', [C\PayController::class, 'trouble'])->name('pay.trouble');

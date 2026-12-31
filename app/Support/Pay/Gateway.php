@@ -19,7 +19,7 @@ abstract class Gateway
     public static function for(PayLink $l): self
     {
         return match ($l->kind) {
-            'billplz' => new Billplz($l), 'chip' => new Chip($l), 'bayarcash' => new Bayarcash($l), 'senangpay' => new Senangpay($l), 'securepay' => new Securepay($l), 'demo' => new Demo($l),
+            'billplz' => new Billplz($l), 'chip' => new Chip($l), 'bayarcash' => new Bayarcash($l), 'senangpay' => new Senangpay($l), 'doku' => new Doku($l), 'securepay' => new Securepay($l), 'demo' => new Demo($l),
         };
     }
 
@@ -100,21 +100,25 @@ abstract class Gateway
         return is_scalar($d[$k] ?? null) ? (string) $d[$k] : '';
     }
 
-    protected function call(string $method, string $path, array $d = [], array $head = []): Response
+    /** Isi berbentuk teks dihantar tepat seperti adanya, untuk gateway yang menandatanganinya. */
+    protected function call(string $method, string $path, array|string $d = [], array $head = []): Response
     {
         $name = $this->link->name();
         try {
             $h = $this->auth(Http::acceptJson()->asJson()->withoutRedirecting()->connectTimeout(6)->timeout(15)->withHeaders($head));
-            $r = $d ? $h->$method($this->host().$path, $d) : $h->send(strtoupper($method), $this->host().$path);
+            $r = is_array($d) && $d ? $h->$method($this->host().$path, $d) : (is_string($d) ? $h->withBody($d, 'application/json') : $h)->send(strtoupper($method), $this->host().$path);
         } catch (ConnectionException) {
             throw new GatewayError(__('Could not reach :g. Try again in a while.', ['g' => $name]));
         }
         if ($r->successful()) {
             return $r;
         }
+        $what = $r->json('error.code');
+        $what = is_string($what) ? $what : '';
         throw match (true) {
-            in_array($r->status(), [401, 403], true) => new GatewayError(__(':g did not accept these keys.', ['g' => $name]), dead: true),
-            $r->status() === 404 => new GatewayError(__(':g could not find this record.', ['g' => $name]), gone: true),
+            // Satu bayaran yang dicurigai bukan bermaksud kuncinya rosak.
+            in_array($r->status(), [401, 403], true) && $what !== 'fraud_suspected' => new GatewayError(__(':g did not accept these keys.', ['g' => $name]), dead: true),
+            $r->status() === 404 => new GatewayError(__(':g could not find this record.', ['g' => $name]), gone: true, what: $what),
             $r->status() === 429 || $r->serverError() => new GatewayError(__(':g is busy. Try again in a few minutes.', ['g' => $name])),
             default => new GatewayError(__(':g refused: :why', ['g' => $name, 'why' => self::reason($r->json()) ?: $r->status()])),
         };

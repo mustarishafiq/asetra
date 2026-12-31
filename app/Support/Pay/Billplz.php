@@ -89,6 +89,6 @@ class Billplz extends Gateway
     {
         $paid = in_array($d['paid'] ?? false, [true, 'true'], true);
 
-        return new Fact(self::text($d, 'id'), paid: $paid, shut: ($d['state'] ?? '') === 'deleted', failed: ! $paid && ! isset($d['state']), amount: is_numeric($d['amount'] ?? null) ? (int) $d['amount'] : null, at: Fact::time($d['paid_at'] ?? null));
+        return new Fact(self::text($d, 'id'), paid: $paid, shut: ($d['state'] ?? '') === 'deleted', failed: ! $paid && ! isset($d['state']) && ($d['transaction_status'] ?? '') !== 'pending', amount: is_numeric($d['amount'] ?? null) ? (int) $d['amount'] : null, at: Fact::time($d['paid_at'] ?? null));
     }
 }

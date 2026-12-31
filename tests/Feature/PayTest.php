@@ -11,6 +11,7 @@ use App\Notifications\Letter;
 use App\Support\Billing;
 use App\Support\Pay\Billplz;
 use App\Support\PayDesk;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -133,6 +134,79 @@ class PayTest extends TestCase
         $this->assertPaid($b);
     }
 
+    /** Contoh dalam dokumen rasmi, supaya kiraan kita dibandingkan dengan jawapan mereka sendiri. */
+    public function test_signatures_match_the_official_examples(): void
+    {
+        $key = 'S-s7b4yWpp9h7rrkNM1i3Z_g';
+        $back = ['id' => 'zq0tm2wc', 'paid' => 'true', 'paid_at' => '2018-09-27 15:15:09 +0800'];
+        $this->assertSame('4aab095fe5a39b1d534500988f9a0cb085cd1b6d5bbb55dd4e02ea6fa102b47b', hash_hmac('sha256', Billplz::source($back, 'billplz'), $key));
+
+        [, $b] = $this->owing();
+        $l = $this->link('securepay', ['sign' => 'df8aa0d55308ee762d2a5ce675cb9cfb4f85a59e41723573010e9c3f99f5457b']);
+        $p = $this->pay($l, $b, ['code' => '20210614173332470', 'amount' => 2564]);
+        $d = ['source' => 'FPX', 'fpx_name' => 'N@ME()/ .-&BUYER', 'fpx_bank' => 'SBI BANK A', 'fpx_transaction_id' => '2106141733330972', 'fpx_status' => 'true', 'fpx_status_message' => 'Transaction Approved', 'fpx_transaction_time' => '20210614173333', 'fpx_model' => 'B2C', 'fpx_debit_auth_code' => '00', 'payment_status' => 'true', 'payment_method' => 'fpx_online_banking', 'payment_mode' => 'customer', 'transaction_fee' => '1.50', 'currency' => 'MYR', 'amount' => '25.64', 'order_number' => '20210614173332470', 'merchant_reference_number' => '', 'exchange_number' => 'MHQWK1623663213', 'buyer_name' => 'MOHD KHAIRI MOHD ADNAN', 'buyer_phone' => '+600139803112', 'buyer_email' => 'khairi@localhost.my', 'payment_stage' => 'payment_successful', 'merchant_name' => 'Muslimah Next Store', 'merchant_co_number' => 'x111222122y', 'payment_id' => '5747', 'client_ip' => '60.53.196.69', 'uid' => 'c111e3bc3c9c22d572dc', 'status_url' => 'https://sandbox.securepay.my/api/v1/status/MHQWK1623663213?uid=c111e3bc3c9c22d572dc', 'retry_url' => '', 'receipt_url' => 'https://sandbox.securepay.my/api/v1/receipt/MHQWK1623663213.pdf?uid=c111e3bc3c9c22d572dc', 'params' => '', 'created_at' => '2021-06-14 17:33:48 +0800', 'created_at_unixtime' => '1623663228', 'token' => '6mtetdxEvzj6KJ9htyTy', 'checksum' => '41712f0c155d1799c08e13add760de00b6a39e5a340360569253c360c2a40bbf'];
+        $this->raw($l->news(), http_build_query($d))->assertOk();
+        $this->assertSame('paid', $p->fresh()->status);
+    }
+
+    public function test_securepay_waits_for_the_second_company_approval(): void
+    {
+        [, $b] = $this->owing();
+        $p = $this->pay($this->link('securepay'), $b, ['url' => null, 'ref' => 'AS00001ABC']);
+        $row = ['order_number' => $p->code, 'transaction_amount' => '249.00', 'currency' => 'RM'];
+        Http::fakeSequence()->push($row + ['payment_status' => false, 'fpx_debit_auth_code' => '99'])->push($row + ['payment_status' => true, 'fpx_debit_auth_code' => '00']);
+        PayDesk::check($p);
+        $this->assertNull($p->fresh()->failed_at);
+        PayDesk::check($p);
+        $this->assertPaid($b);
+    }
+
+    public function test_new_senangpay_checkout_and_both_news_signatures(): void
+    {
+        [$u, $b] = $this->owing();
+        $l = $this->link('doku');
+        Http::fake(['https://api.doku.com/v3/checkouts' => Http::response(['payment' => ['checkout_url' => 'https://doku.example.com/x']]), '*' => Http::response(['error' => ['code' => 'transaction_not_found']], 404)]);
+        $this->actingAs($u)->postJson("billing/$b->id/pay")->assertJson(['go' => 'https://doku.example.com/x']);
+        $path = parse_url($l->news(), PHP_URL_PATH);
+        $sign = fn (array $x) => 'HMACSHA256='.base64_encode(hash_hmac('sha256', implode("\n", $x), 'tanda', true));
+        $sum = fn (string $s) => base64_encode(hash('sha256', $s, true));
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r->hasHeader('Authorization', 'Basic '.base64_encode('rahsia:')) && $r->header('Signature')[0] === $sign(['ACC', $r->header('Request-Timestamp')[0], '/v3/checkouts', $sum($r->body())]) && $r['order']['amount'] === 249);
+
+        $p = Pay::first();
+        $t = '2027-01-01T02:00:00Z';
+        $send = fn (array $d, array $h) => $this->raw($l->news(), json_encode($d), ['CONTENT_TYPE' => 'application/json', 'HTTP_CLIENT_ID' => 'ACC', 'HTTP_REQUEST_TIMESTAMP' => $t] + $h);
+        $no = ['id' => $p->code, 'order' => ['invoice_number' => $p->code, 'amount' => 249, 'currency' => 'MYR'], 'payment' => ['channel' => 'EWALLET_TNG', 'status' => 'FAILED']];
+        $send($no, ['HTTP_SIGNATURE' => $sign(['ACC', $t, $path, $sum(json_encode($no))])])->assertOk();
+        $this->assertNotNull($p->fresh()->failed_at);
+        // Tandatangan palsu tak pernah melunaskan apa-apa.
+        $card = ['order' => ['invoice_number' => $p->code, 'amount' => 249, 'currency' => 'MYR'], 'transaction' => ['status' => 'SUCCESS'], 'channel' => ['id' => 'CREDIT_CARD']];
+        $send($card, ['HTTP_SIGNATURE' => 'HMACSHA256=palsu']);
+        $this->assertNull($b->fresh()->paid_at);
+        $send($card, ['HTTP_REQUEST_ID' => 'R1', 'HTTP_SIGNATURE' => $sign(['Client-Id:ACC', 'Request-Id:R1', "Request-Timestamp:$t", "Request-Target:$path", 'Digest:'.$sum(json_encode($card))])])->assertOk();
+        $this->assertPaid($b);
+        $this->assertSame('card', $p->fresh()->method);
+    }
+
+    public function test_each_gateway_accepts_good_keys_and_refuses_bad_ones(): void
+    {
+        $op = $this->company('Pemilik');
+        $op->forceFill(['operator' => true])->save();
+        $good = [
+            'securepay' => [['credential' => true], 200], 'doku' => [['error' => ['code' => 'transaction_not_found']], 404], 'billplz' => [['id' => 'ACC'], 200], 'senangpay' => [['status' => 0, 'msg' => 'Order not found'], 200],
+        ];
+        $bad = ['doku' => [['error' => ['code' => 'invalid_client_id']], 404], 'senangpay' => [['status' => 0, 'msg' => 'Merchant is not Existing'], 200]];
+        foreach ($good as $k => $x) {
+            foreach ([$bad[$k] ?? [[], 401], $x] as $i => [$body, $code]) {
+                Http::swap(new Factory);
+                Http::fake(['*' => Http::response($body, $code)]);
+                $r = $this->actingAs($op)->post('owner/payments', ['kind' => $k, 'account' => 'ACC', 'secret' => 'S', 'sign' => 'T']);
+                $i ? $r->assertSessionHasNoErrors() : $r->assertSessionHasErrors('kind');
+            }
+            $this->assertSame($k, PayLink::active()->latest('id')->first()->kind);
+            $this->get('owner/payments')->assertOk();
+        }
+    }
+
     // ---------- berita palsu ----------
 
     public function test_false_news_makes_us_ask_the_gateway_and_never_pays_by_itself(): void
@@ -194,7 +268,7 @@ class PayTest extends TestCase
     public function test_customer_goes_to_the_gateway_and_a_new_click_uses_the_same_link(): void
     {
         [$u, $b] = $this->owing();
-        $this->link('bayarcash');
+        $this->link('bayarcash', ['ways' => [1 => true, 6 => true, 12 => false]]);
         Http::fake(['*/payment-intents' => Http::response(['id' => 'pi_1', 'url' => 'https://bank.example.com/pi_1', 'status' => 'new']), '*/transactions*' => Http::response(['data' => []])]);
         $this->actingAs($u)->postJson("billing/$b->id/pay")->assertOk()->assertJson(['go' => 'https://bank.example.com/pi_1']);
         $this->postJson("billing/$b->id/pay")->assertJson(['go' => 'https://bank.example.com/pi_1']);
@@ -205,7 +279,7 @@ class PayTest extends TestCase
             }
             $d = $r->data();
 
-            return $d['amount'] === '249.00' && $d['checksum'] === self::mac([$d['amount'], $d['order_number'], $u->email, 'Satu', ''], 'tanda') && str_starts_with($d['callback_url'], 'https://asetra.example.com/webhooks/pay/');
+            return $d['amount'] === '249.00' && $d['payment_channel'] === [1, 6] && $d['checksum'] === self::mac([$d['amount'], $d['order_number'], $u->email, 'Satu', '1,6'], 'tanda') && str_starts_with($d['callback_url'], 'https://asetra.example.com/webhooks/pay/');
         });
     }
 
@@ -222,10 +296,13 @@ class PayTest extends TestCase
         $l->update(['ended_at' => now()]);
         $s = $this->link('securepay', ['hook' => str_repeat('c', 40)]);
         $go = $this->postJson("billing/$b->id/pay")->json('go');
+        $this->get($go)->assertOk()->assertSee('name="phone"', false);
+        $this->post($go, ['phone' => '12'])->assertSessionHasErrors('phone');
+        $this->post($go, ['phone' => '012-345 6789'])->assertRedirect($go);
         $r = $this->get($go)->assertOk()->assertSee('action="https://securepay.my/api/v1/payments"', false);
         $this->assertStringContainsString("form-action 'self' https:;", $r->headers->get('Content-Security-Policy'));
         $p = Pay::where('pay_link_id', $s->id)->first();
-        $this->assertStringContainsString(self::mac([$u->email, 'Satu', '', $s->news(), $p->code, 'Asetra '.$b->number, $s->back(), '249.00', 'ACC'], 'tanda'), $r->getContent());
+        $this->assertStringContainsString(self::mac([$u->email, 'Satu', '+60123456789', $s->news(), $p->code, 'Asetra '.$b->number, $s->back(), '249.00', 'ACC'], 'tanda'), $r->getContent());
         $this->assertStringContainsString("form-action 'self';", $this->get('billing')->headers->get('Content-Security-Policy'));
         $other = $this->company('Dua');
         $this->actingAs($other)->get($go)->assertNotFound();
@@ -265,13 +342,17 @@ class PayTest extends TestCase
         [$u, $b] = $this->owing();
         $op = $this->company('Pemilik');
         $op->forceFill(['operator' => true])->save();
-        Http::fake(['*portals*' => Http::sequence()->push([], 401)->push(['data' => [['portal_key' => 'PK']]]), '*' => Http::response([], 401)]);
+        Http::fake(['*portals*' => Http::sequence()->push([], 401)->push(['data' => [['portal_key' => 'LAIN']], 'meta' => ['last_page' => 2]])->push(['data' => [['portal_key' => 'PK', 'payment_channels' => [['id' => 3], ['id' => 1], ['id' => 12]]]]]), '*' => Http::response([], 401)]);
         $d = ['kind' => 'bayarcash', 'account' => 'PK', 'secret' => 'tok', 'sign' => 'sum'];
         $this->actingAs($op)->post('owner/payments', $d)->assertSessionHasErrors('kind');
         $this->assertSame(0, PayLink::count());
         $this->post('owner/payments', $d)->assertSessionHasNoErrors();
         $this->assertStringNotContainsString('tok', (string) DB::table('pay_links')->value('secret'));
         $this->get('owner/payments')->assertOk()->assertDontSee('tok"', false);
+        $this->assertSame([1 => true, 12 => true], PayLink::first()->ways);
+        $this->post('owner/payments/ways', ['ways' => [6]])->assertSessionHasErrors();
+        $this->post('owner/payments/ways', ['ways' => [1]])->assertSessionHasNoErrors();
+        $this->assertSame([1 => true, 12 => false], PayLink::first()->ways);
         $this->actingAs($u)->get("billing/$b->id")->assertSee('Pay now');
         $this->post("billing/$b->id/pay")->assertSessionHasErrors('pay');
         $this->assertNotNull(PayLink::first()->broken_at);

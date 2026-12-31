@@ -21,12 +21,8 @@ class Securepay extends Gateway
 
     public function check(): void
     {
-        try {
-            $this->call('get', '/payments/status/ASETRA-CHECK');
-        } catch (GatewayError $e) {
-            // Nombor ini memang tiada. Yang penting kuncinya diterima.
-            $e->gone || throw $e;
-        }
+        // Menyemak ketiga-tiga kunci sekali gus.
+        $this->call('post', '/merchants/validate', ['checksum_token' => $this->link->sign])->json('credential') === true || throw new GatewayError(__(':g did not accept these keys.', ['g' => 'SecurePay']), dead: true);
     }
 
     public function create(Pay $p): array
@@ -37,7 +33,7 @@ class Securepay extends Gateway
     public function form(Pay $p): array
     {
         $back = $this->link->back();
-        $d = ['buyer_email' => self::email($p), 'buyer_name' => self::who($p), 'buyer_phone' => '', 'callback_url' => $this->hook() ?? $back, 'order_number' => $p->code, 'product_description' => self::title($p), 'redirect_url' => $back, 'transaction_amount' => self::rm($p)];
+        $d = ['buyer_email' => self::email($p), 'buyer_name' => self::who($p), 'buyer_phone' => (string) $p->user?->phone, 'callback_url' => $this->hook() ?? $back, 'order_number' => $p->code, 'product_description' => self::title($p), 'redirect_url' => $back, 'transaction_amount' => self::rm($p)];
 
         return [$this->host().'/payments', $d + ['checksum' => hash_hmac('sha256', implode('|', $d).'|'.$this->link->account, (string) $this->link->sign), 'token' => $this->link->secret, 'payment_source' => 'asetra']];
     }
@@ -70,11 +66,12 @@ class Securepay extends Gateway
         return self::text(self::raw($r), 'order_number') ?: null;
     }
 
+    /** Kod 99 bermaksud akaun syarikat masih menunggu kelulusan kedua di bank. */
     private function fact(array $d): Fact
     {
         $s = $d['payment_status'] ?? $d['fpx_status'] ?? null;
         $yes = in_array($s, [true, 'true'], true);
 
-        return new Fact(self::text($d, 'order_number'), paid: $yes, failed: in_array($s, [false, 'false'], true), amount: in_array(self::text($d, 'currency'), ['', 'MYR'], true) ? Fact::sen($d['transaction_amount'] ?? $d['amount'] ?? null) : -1, method: isset($d['fpx_status']) ? 'fpx' : null);
+        return new Fact(self::text($d, 'order_number'), paid: $yes, failed: in_array($s, [false, 'false'], true) && self::text($d, 'fpx_debit_auth_code') !== '99', amount: in_array(self::text($d, 'currency'), ['', 'MYR', 'RM'], true) ? Fact::sen($d['transaction_amount'] ?? $d['amount'] ?? null) : -1, method: isset($d['fpx_status']) ? 'fpx' : null);
     }
 }

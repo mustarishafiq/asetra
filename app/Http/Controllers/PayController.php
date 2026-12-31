@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Bill;
 use App\Models\Pay;
 use App\Models\PayLink;
+use App\Models\User;
 use App\Support\Billing;
 use App\Support\Pay\Fact;
 use App\Support\Pay\Gateway;
@@ -43,9 +44,18 @@ class PayController extends Controller
     /** Gateway yang hanya menerima borang. Halaman ini menghantarnya sebaik dibuka. */
     public function go(Request $r, string $code)
     {
-        $p = self::mine($r, $code);
+        $p = self::mine($r, $code)->setRelation('user', $r->user());
+        if ($r->isMethod('post')) {
+            $r->merge(['phone' => User::phone($r->input('phone'))]);
+            $r->user()->update($r->validate(['phone' => ['required', 'regex:'.User::PHONE]], ['phone.*' => __('Enter a phone number, like 012 345 6789.')]));
+
+            return self::to(route('pay.go', $code));
+        }
         if ($p->status !== 'open' || ! ($f = Gateway::for($p->link)->form($p))) {
             return redirect(self::home($p));
+        }
+        if (! $r->user()->phone) {
+            return view('pay.phone', ['p' => $p]);
         }
         $r->attributes->set('form-action', "'self' https:");
 
@@ -137,6 +147,17 @@ class PayController extends Controller
         }
 
         return siap(__(':g is connected.', ['g' => $l->name()]), route('owner.pay'));
+    }
+
+    /** Saluran yang ditawarkan kepada pelanggan. Hanya yang dibuka di portal gateway boleh dipilih. */
+    public function ways(Request $r)
+    {
+        $l = PayLink::active()->latest('id')->firstOrFail();
+        abort_unless((bool) $l->ways, 404);
+        $on = $r->validate(['ways' => 'required|array', 'ways.*' => 'integer|in:'.implode(',', array_keys($l->ways))], ['ways.*' => __('Keep at least one payment method on.')])['ways'];
+        $l->update(['ways' => array_map(fn ($k) => in_array($k, array_map('intval', $on), true), array_combine($k = array_keys($l->ways), $k))]);
+
+        return siap(__('Payment methods saved.'), route('owner.pay'));
     }
 
     public function disconnect()

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Middleware\SetLocale;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -16,8 +17,9 @@ class AccountController extends Controller
 
     public function save(Request $r)
     {
-        $d = $r->validate(['name' => 'required|string|max:80', 'face' => ['nullable', Rule::in(config('asetra.faces'))]]);
-        $r->user()->update(['name' => $d['name'], 'face' => $d['face'] ?? null]);
+        $r->has('phone') && $r->merge(['phone' => User::phone($r->input('phone')) ?: null]);
+        $d = $r->validate(['name' => 'required|string|max:80', 'phone' => ['nullable', 'regex:'.User::PHONE], 'face' => ['nullable', Rule::in(config('asetra.faces'))]], ['phone.*' => __('Enter a phone number, like 012 345 6789.')]);
+        $r->user()->update(['name' => $d['name'], 'face' => $d['face'] ?? null] + ($r->has('phone') ? ['phone' => $d['phone']] : []));
 
         return siap(__('Your account is saved.'));
     }

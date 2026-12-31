@@ -15,7 +15,7 @@ class PayLink extends Model
 
     protected function casts(): array
     {
-        return ['secret' => 'encrypted', 'sign' => 'encrypted', 'test' => 'boolean', 'ended_at' => 'datetime', 'broken_at' => 'datetime'];
+        return ['secret' => 'encrypted', 'sign' => 'encrypted', 'test' => 'boolean', 'ended_at' => 'datetime', 'broken_at' => 'datetime', 'ways' => 'array'];
     }
 
     public function pays(): HasMany
@@ -30,7 +30,7 @@ class PayLink extends Model
 
     public function name(): string
     {
-        return $this->kind === 'demo' ? __('Demo bank') : config("asetra.gateways.$this->kind.name");
+        return $this->kind === 'demo' ? __('Demo bank') : __(config("asetra.gateways.$this->kind.name"));
     }
 
     /** Akaun ujian tak pernah ditawarkan kepada pelanggan sebenar. */
