@@ -157,6 +157,8 @@ function ready(root) {
   });
   $$('[data-rule]', root).forEach(rule);
   $$('[data-shelf]', root).forEach(s => { const go = () => $$('[data-for]', s.closest('form')).forEach(x => { const on = x.dataset.for === s.value; x.hidden = !on; $$('input', x).forEach((i, k) => { i.disabled = !on; if (on && !k && !$$('input', x).some(y => y.checked)) i.checked = true; }); }); s.addEventListener('change', go); go(); });
+  // Medan kunci ikut gateway yang dipilih.
+  $$('[data-kinds]', root).forEach(k => { const go = () => { const v = $('input:checked', k)?.value; $$('[data-for]', k.closest('form')).forEach(x => { x.hidden = x.dataset.for !== v; $$('input', x).forEach(i => i.disabled = x.hidden); }); }; k.addEventListener('change', go); go(); });
   $$('[data-scan]', root).forEach(scan);
   $$('[data-reveal]', root).forEach(b => b.addEventListener('click', async () => {
     const out = $('[data-key]', b.closest('.key')); if (out.dataset.full) { out.textContent = out.dataset.mask; delete out.dataset.full; return; }
@@ -241,6 +243,9 @@ function scan(box) {
   box.closest('dialog') && (stop = off); addEventListener('pagehide', off);
 }
 
+$$('form[data-now]').forEach(f => f.submit());
+// Bank lambat mengesahkan: semak semula setiap 6 saat, paling lama dua minit.
+$$('[data-wait]').forEach(w => { const k = 'wait-' + w.dataset.wait; let n = 0; try { n = +sessionStorage.getItem(k) || 0; sessionStorage.setItem(k, n + 1); } catch { n = 99; } if (n < 20) setTimeout(() => location.reload(), 6000); });
 $$('[data-auto]').forEach(b => b.addEventListener('change', () => b.form.submit()));
 ready(document); paint();
 if (location.hash === '#print') print();

@@ -55,6 +55,8 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::get('people/pick', [C\PeopleController::class, 'pick'])->name('people.pick');
     Route::get('people/{user}', [C\PeopleController::class, 'show'])->whereNumber('user')->name('people.show');
 
+    Route::get('pay/go/{code}', [C\PayController::class, 'go'])->name('pay.go');
+    Route::match(['get', 'post'], 'pay/demo/{code}', [C\PayController::class, 'demo'])->name('pay.demo');
     Route::middleware('can:stock')->group(function () {
         Route::get('stationery/buy', [C\StockController::class, 'buy'])->name('stationery.buy');
         Route::post('stationery/buy', [C\StockController::class, 'bought']);
@@ -106,6 +108,7 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         Route::post('audit', [C\AuditController::class, 'start']);
         Route::post('audit/find', [C\AuditController::class, 'find'])->name('audit.find');
         Route::post('audit/close', [C\AuditController::class, 'close'])->name('audit.close');
+        Route::get('audit/places', [C\AuditController::class, 'places'])->name('audit.places');
         Route::get('audit/{audit}/missing', [C\AuditController::class, 'missing'])->name('audit.missing');
 
         Route::get('settings', [C\SettingController::class, 'rules'])->name('settings');
@@ -132,6 +135,8 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         Route::get('billing', [C\BillingController::class, 'index'])->name('billing');
         Route::get('billing/plan', [C\BillingController::class, 'plans'])->name('billing.plan');
         Route::post('billing/plan', [C\BillingController::class, 'choose']);
+        Route::post('billing/pay', [C\PayController::class, 'start'])->middleware('throttle:20,1')->name('billing.pay');
+        Route::post('billing/{bill}/pay', [C\PayController::class, 'start'])->middleware('throttle:20,1')->name('billing.pay.bill');
         Route::get('billing/{bill}', [C\BillingController::class, 'show'])->name('billing.show');
     });
 
@@ -148,6 +153,12 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         Route::get('plans/{plan}', [C\OwnerController::class, 'editPlan'])->name('plans.edit');
         Route::post('plans/{plan}', [C\OwnerController::class, 'savePlan']);
         Route::get('invoices', [C\OwnerController::class, 'invoices'])->name('invoices');
+        Route::get('payments', [C\PayController::class, 'manage'])->name('pay');
+        Route::post('payments', [C\PayController::class, 'connect'])->middleware('throttle:20,1');
+        Route::post('payments/off', [C\PayController::class, 'disconnect'])->name('pay.off');
+        Route::post('payments/try', [C\PayController::class, 'try'])->middleware('throttle:20,1')->name('pay.try');
+        Route::get('payments/{pay}', [C\PayController::class, 'trouble'])->name('pay.trouble');
+        Route::post('payments/{pay}', [C\PayController::class, 'solve']);
         Route::get('invoices/{bill}', [C\OwnerController::class, 'invoice'])->name('invoices.show');
         Route::post('invoices/{bill}/paid', [C\OwnerController::class, 'paid'])->name('invoices.paid');
         Route::post('invoices/{bill}/nudge', [C\OwnerController::class, 'nudge'])->name('invoices.nudge');

@@ -66,7 +66,25 @@ Simpan `APP_KEY` di tempat selamat. Kunci lesen disulitkan dengannya dan tak bol
 
 ## Langganan
 
-Harga dan had setiap pakej diubah di `/owner/plans`. Harga yang datang bersama sistem hanya contoh. Pelanggan baharu dapat percubaan, kemudian invois. Pemilik tekan **Tanda dibayar** bila duit diterima. Selepas tempoh ihsan, akaun jadi baca sahaja; data tidak dipadam dan masih boleh dieksport.
+Harga dan had setiap pakej diubah di `/owner/plans`. Harga yang datang bersama sistem hanya contoh. Pelanggan baharu dapat percubaan, kemudian invois. Invois ditanda dibayar sendiri bila dibayar online, atau pemilik tekan **Tanda dibayar** bila duit masuk melalui pindahan bank. Selepas tempoh ihsan, akaun jadi baca sahaja; data tidak dipadam dan masih boleh dieksport.
+
+### Bayaran online
+
+Sambung di `/owner/invoices`, butang **Sambung**. Satu gateway aktif pada satu masa. Duit masuk terus ke akaun gateway pemilik sistem.
+
+| Gateway | Kunci yang diperlukan | Nota |
+| --- | --- | --- |
+| Bayarcash | Portal key, API token, API secret key | |
+| senangPay | Merchant ID, Secret key | Salin Return URL dan Callback URL yang ditunjuk selepas disambung ke profil senangPay |
+| SecurePay | UID, Auth token, Checksum token | |
+| Billplz | Collection ID, Secret key, X Signature key | Wajib alamat https awam |
+| CHIP | Brand ID, Secret key | Kunci sendiri menentukan ujian atau sebenar |
+
+- `APP_URL` mesti alamat https sebenar, sebab gateway menghantar keputusan ke situ.
+- Invois hanya dikira dibayar jika tandatangan gateway sah atau gateway mengesahkannya bila ditanya terus. Cron `schedule:run` menyemak semula setiap 5 minit.
+- Jumlah yang tak sepadan atau bayaran kedua tidak dibuang. Ia muncul di halaman Invois untuk disemak.
+- Akaun ujian dan bank contoh tidak ditawarkan kepada pelanggan bila `APP_ENV=production`.
+- Tiada potongan automatik. Pelanggan menekan **Bayar** setiap tempoh.
 
 ## Ujian
 

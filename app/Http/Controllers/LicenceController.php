@@ -6,6 +6,7 @@ use App\Models\Licence;
 use App\Models\User;
 use App\Support\Desk;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class LicenceController extends Controller
@@ -17,7 +18,8 @@ class LicenceController extends Controller
         $months = collect(range(0, 11))->map(fn ($i) => now()->startOfMonth()->addMonths($i))->map(fn ($m) => ['at' => $m, 'rows' => $x = $all->filter(fn ($l) => $l->ends_on->isSameMonth($m))->values(), 'cost' => $x->sum('cost')]);
 
         return view('licences.index', ['months' => $months, 'expired' => $all->filter(fn ($l) => $l->ends_on->lt(today()))->count(), 'year' => Licence::sum('cost'), 'seats' => Licence::sum('seats'), 'used' => DB::table('licence_user')->whereIn('licence_id', Licence::select('id'))->count(),
-            'rows' => Licence::when($q !== '', fn ($x) => $x->where(fn ($w) => $w->whereRaw("name like ? escape '!'", [seperti($q)])->orWhereRaw("licences.use like ? escape '!'", [seperti($q)])))->withCount(['users', 'asks as waiting' => fn ($a) => $a->where('status', 'wait')])
+            'rows' => Licence::when($q !== '', fn ($x) => $x->where(fn ($w) => $w->whereRaw("name like ? escape '!'", [seperti($q)])->orWhereRaw("licences.use like ? escape '!'", [seperti($q)])))->with(['users' => fn ($u) => $u->orderBy('licence_user.id')->limit(4)])->withCount(['users', 'asks as waiting' => fn ($a) => $a->where('status', 'wait')])
+                ->when(is_string($r->input('month')) && preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $r->input('month')), fn ($x) => $x->whereDate('ends_on', '>=', $r->input('month').'-01')->whereDate('ends_on', '<', Carbon::parse($r->input('month').'-01')->addMonth()))
                 ->when($r->input('when') === 'soon', fn ($x) => $x->soon())->when($r->input('when') === 'full', fn ($x) => $x->whereRaw('seats <= (select count(*) from licence_user where licence_id = licences.id)'))->when($r->input('when') === 'spare', fn ($x) => $x->whereRaw('seats > (select count(*) from licence_user where licence_id = licences.id)'))
                 ->orderByRaw('ends_on is null')->orderBy('ends_on')->paginate(20)->withQueryString()]);
     }

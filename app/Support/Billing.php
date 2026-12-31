@@ -65,6 +65,8 @@ class Billing
             }
         });
         $team->refresh();
+        // Pautan bayaran lama masih menyebut harga lama.
+        $team->bills()->whereNull('paid_at')->get()->each(fn ($b) => PayDesk::dropAll($b));
         $team->locked() && self::bill($team);
     }
 
@@ -85,6 +87,7 @@ class Billing
         $b->update(['nudged_at' => now()]);
         Post::send(User::where('team_id', $b->team_id)->where('role', 'admin')->where('active', true)->get(), new Letter(['Invoice :no from :app', ['no' => $b->number, 'app' => config('app.name')]], array_filter([
             ['The :plan plan for :team is :amount, due on :date.', ['plan' => $b->plan, 'team' => $b->team->name, 'amount' => rm($b->amount), 'date' => $b->due_on->format('d/m/Y')]], config('asetra.pay_to') ? ['Pay to: :how', ['how' => config('asetra.pay_to')]] : null,
+            PayDesk::can($b) ? ['You can pay online from the invoice page.', []] : null,
         ]), 'View invoice', route('billing.show', $b)));
     }
 }

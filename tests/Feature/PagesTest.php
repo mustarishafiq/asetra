@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Ask;
 use App\Models\Bill;
+use App\Models\Pay;
+use App\Models\PayLink;
 use App\Models\Repair;
 use App\Models\User;
 use App\Support\Tenant;
@@ -22,12 +24,14 @@ class PagesTest extends TestCase
         $ask = Ask::where('status', 'wait')->value('id');
         $rep = Repair::pluck('id', 'status');
         $bill = Bill::where('team_id', $a->team_id)->value('id');
+        $open = Bill::create(['team_id' => $a->team_id, 'number' => 'AS-99999', 'plan' => 'Growth', 'cycle' => 'month', 'amount' => 24900, 'from_on' => today()->addYear(), 'to_on' => today()->addYear()->addMonth(), 'due_on' => today()]);
+        $bad = Pay::create(['pay_link_id' => PayLink::active()->value('id'), 'bill_id' => $open->id, 'code' => 'AS99999X', 'amount' => 100, 'status' => 'paid', 'problem' => 'amount', 'paid_at' => now()]);
         $go = fn (User $u, array $x) => collect($x)->each(fn ($p) => $this->assertSame(200, $this->actingAs($u)->get($p)->getStatusCode(), $p));
         $go($a, ['/', 'account', 'account/two-step', 'more', 'scan', 'assets', 'assets?view=table', 'assets?q=zzz', 'assets/labels?ids=1,2', 'assets/1', 'assets/2/edit', 'assets/2/fault', 'assets/export', 'add', 'add?what=licence', 'add?what=stationery',
             'licences', 'licences?when=soon', 'licences/1', 'licences/1/edit', 'licences/1/renew', 'loans', 'loans?when=late', 'people', 'people?has=late', 'people/2', 'people/pick', 'repairs', "repairs/$rep[new]", "repairs/$rep[doing]", "repairs/$rep[done]",
             'stationery', 'stationery?low=1', 'stationery/1', 'stationery/1/edit', 'stationery/1?do=move', 'stationery/branches', 'stationery/buy', 'stationery/take?at=1&items=1:2', 'approvals', 'approvals?turn=closed', "approvals/$ask", "approvals/$ask?reject=1", 'audit',
             'settings', 'settings/staff', 'settings/staff/2', 'settings/staff/new', 'settings/locations', 'settings/locations/1', 'settings/locations/new', 'settings/brand', 'billing', 'billing/plan', "billing/$bill", 'import/assets', 'import/staff', 'import/assets/sample',
-            'owner', 'owner/customers', 'owner/customers/new', 'owner/customers/2', 'owner/plans', 'owner/plans/1', 'owner/invoices', "owner/invoices/$bill"]);
+            'owner', 'owner/customers', 'owner/customers/new', 'owner/customers/2', 'owner/plans', 'owner/plans/1', 'owner/invoices', 'owner/customers?state=late', 'owner/invoices?month=2026-12', "owner/invoices/$bill", 'owner/payments', 'owner/payments?new=1', "owner/payments/$bad->id", "billing/$open->id", "billing/$open->id?pay=$bad->code"]);
         $go(User::where('role', 'hod')->first(), ['/', 'approvals', 'stationery', 'request', 'account']);
         $go(User::where('role', 'staff')->whereNotNull('password')->first(), ['/', 'approvals', 'stationery', 'request', 'request?what=licence', 'more', 'scan']);
         $this->actingAs($a)->get('assets/9999')->assertNotFound();

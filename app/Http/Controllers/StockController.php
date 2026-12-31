@@ -39,11 +39,26 @@ class StockController extends Controller
         $q = cari($r);
         $base = fn () => Stock::where('location_id', $at?->id)->whereHas('item', fn ($i) => $i->where('active', true));
 
-        return view('stock.index', [
-            'at' => $at, 'places' => $places, 'keeps' => $r->user()->keeps($at), 'low' => $at ? $base()->low()->count() : 0, 'total' => $base()->count(),
+        $keeps = $r->user()->keeps($at);
+        // Ringkasan hanya untuk penjaga stor. Staf biasa terus ke senarai barang.
+        $more = $keeps ? $this->sum($at, $base()->low()->with('item')->get()) : [];
+
+        return view('stock.index', $more + [
+            'at' => $at, 'places' => $places, 'keeps' => $keeps, 'low' => $at ? $base()->low()->count() : 0, 'total' => $base()->count(),
             'rows' => $base()->whereHas('item', fn ($i) => $i->whereRaw("name like ? escape '!'", [seperti($q)])->when(is_string($r->input('shelf')) && isset(config('asetra.shelves')[$r->input('shelf')]), fn ($x) => $x->where('shelf', $r->input('shelf'))))
                 ->when($r->boolean('low'), fn ($x) => $x->low())->with('item')->orderBy(Item::select('name')->whereColumn('items.id', 'stocks.item_id'))->paginate(24)->withQueryString(),
         ]);
+    }
+
+    /** Barang yang perlu dibeli dan kegunaan 30 hari bagi satu stor. */
+    private function sum(Location $at, Collection $low): array
+    {
+        $take = StockMove::where('location_id', $at->id)->where('kind', 'take')->where('created_at', '>=', now()->subDays(30));
+        $all = (clone $take)->selectRaw('department, sum(value) v')->groupBy('department')->orderByDesc('v')->pluck('v', 'department')->map(fn ($v) => abs((int) $v))->filter()->mapWithKeys(fn ($v, $d) => [$d ? __($d) : __('No department') => $v])->sortDesc();
+        $rest = $all->slice(6)->isNotEmpty() ? $all->slice(5)->sum() : 0;
+
+        return ['lows' => $low->sortBy(fn ($s) => [$s->free() > 0, $s->free() / max(1, $s->item->min)])->take(8)->values(), 'refill' => $low->sum(fn ($s) => $s->want() * $s->item->price), 'spent' => $all->sum(),
+            'depts' => $rest ? $all->take(5)->put(__('Other departments'), $rest) : $all, 'most' => (clone $take)->with('item')->selectRaw('item_id, -sum(qty) n')->groupBy('item_id')->orderByDesc('n')->take(3)->get()];
     }
 
     /** Ringkasan semua cawangan. */

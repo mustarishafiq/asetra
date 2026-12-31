@@ -11,7 +11,7 @@ use Illuminate\Support\Once;
 class SetTenant
 {
     /** Masih boleh dibuat walaupun langganan dah tamat. */
-    private const ALWAYS = ['logout', 'account', 'account/*', 'billing', 'billing/*', 'owner', 'owner/*'];
+    private const ALWAYS = ['logout', 'account', 'account/*', 'billing', 'billing/*', 'owner', 'owner/*', 'pay/*'];
 
     public function handle(Request $r, Closure $next)
     {

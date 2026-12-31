@@ -40,7 +40,7 @@ class SettingController extends Controller
     public function staff(Request $r)
     {
         return view('settings.staff', ['rows' => User::ours()->seek(cari($r))->when($r->input('role'), fn ($q, $x) => $x === 'off' ? $q : $q->where('role', is_string($x) ? $x : ''))->where('active', $r->input('role') !== 'off')
-            ->when($r->input('role') !== 'off' && $r->integer('place'), fn ($q) => $q->where('location_id', $r->integer('place')))->with('location')->orderBy('name')->paginate(25)->withQueryString(), 'places' => Location::orderBy('name')->get(), 'total' => User::ours()->where('active', true)->count(), 'room' => $r->user()->team->room('staff')]);
+            ->when($r->input('role') !== 'off' && $r->integer('place'), fn ($q) => $q->where('location_id', $r->integer('place')))->with(['location', 'assets' => fn ($a) => $a->orderBy('kind')])->withCount(['assets', 'licences'])->orderBy('name')->paginate(25)->withQueryString(), 'places' => Location::orderBy('name')->get(), 'total' => User::ours()->where('active', true)->count(), 'room' => $r->user()->team->room('staff')]);
     }
 
     public function newStaff()

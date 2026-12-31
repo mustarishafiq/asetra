@@ -15,6 +15,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Support\Billing;
 use App\Support\Desk;
+use App\Support\PayDesk;
 use App\Support\StockDesk;
 use App\Support\Tenant;
 use Illuminate\Database\Seeder;
@@ -116,7 +117,7 @@ class DatabaseSeeder extends Seeder
         }
         for ($j = 0; $j < 70; $j++) {
             $i = $items[($j * 7) % 20];
-            $l = $stores[$j % 3 ? 0 : $j % $stores->count()];
+            $l = $j % 3 ? $stores->firstWhere('kind', 'hq') : $stores[$j % $stores->count()];
             $n = 1 + $j % 4;
             if (Stock::where('item_id', $i->id)->where('location_id', $l->id)->value('qty') > $n + $i->min) {
                 Carbon::setTestNow(Carbon::now()->subHours($j * 9));
@@ -173,6 +174,8 @@ class DatabaseSeeder extends Seeder
         app(Tenant::class)->id = $t->id;
         $this->history($t->refresh());
         Billing::bill($t->refresh());
+        // Bank contoh, supaya butang bayar boleh dicuba. Ia ditolak dalam production.
+        PayDesk::connect('demo', []);
         auth()->forgetUser();
     }
 
