@@ -118,7 +118,7 @@ const list = async (url, keep) => {
 const filter = f => { const q = new URLSearchParams([...new FormData(f)].filter(([, v]) => v !== '')); list(location.pathname + (q.size ? '?' + q : ''), true); };
 const soon = later(filter, 260);
 document.addEventListener('input', e => { const f = e.target.closest('[data-filter]'); if (f && e.target.type === 'search') soon(f); });
-document.addEventListener('change', e => { const f = e.target.closest('[data-filter]'); if (f && e.target.tagName === 'SELECT') filter(f); });
+document.addEventListener('change', e => { const f = e.target.closest('[data-filter]'); if (f && (e.target.tagName === 'SELECT' || e.target.type === 'date' && e.target.value)) filter(f); });
 document.addEventListener('click', e => { const a = e.target.closest('#list .pg a, a[data-list]'); if (a && !e.ctrlKey && !e.metaKey) { e.preventDefault(); list(a.href); } });
 
 /* ---------- troli alat tulis ---------- */
@@ -174,14 +174,18 @@ const needs = (f, t) => $$('[data-needs]', f).forEach(n => { n.hidden = t < +n.d
 
 /* ---------- pilih orang ---------- */
 function who(box) {
-  const id = $('[name=user_id]', box), res = $('[data-res]', box), inp = $('[data-search] input', box), chosen = $('[data-chosen]', box), find = $('[data-search]', box);
+  const id = $('input[type=hidden]', box), lazy = box.dataset.lazy !== undefined, res = $('[data-res]', box), inp = $('[data-search] input', box), chosen = $('[data-chosen]', box), find = $('[data-search]', box);
   let n = 0;
-  const load = async () => { const k = ++n; try { const t = await html(box.dataset.who + '?q=' + encodeURIComponent(inp.value)); if (k === n) { res.innerHTML = t; $('[data-n]', box).textContent = $('[data-total]', res)?.dataset.total || ''; } } catch {} };
+  const load = async () => { const k = ++n; try { const t = await html(box.dataset.who + (box.dataset.who.includes('?') ? '&' : '?') + 'q=' + encodeURIComponent(inp.value)); if (k === n) { res.innerHTML = t; res.hidden = false; const c = $('[data-n]', box); if (c) c.textContent = $('[data-total]', res)?.dataset.total || ''; } } catch {} };
   inp.addEventListener('input', later(load, 200));
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('button', res)?.click(); } });
-  res.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; id.value = b.dataset.id; const w = $('.who', b).cloneNode(true); const h = $('[data-face]', chosen); h.replaceChildren(...w.childNodes); chosen.hidden = false; find.hidden = true; $('.err', box)?.remove(); box.classList.remove('bad'); });
-  $('[data-again]', chosen).addEventListener('click', () => { id.value = ''; chosen.hidden = true; find.hidden = false; res.children.length || load(); inp.focus(); });
-  find.hidden || load();
+  res.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; id.value = b.dataset.id; n++; if (lazy) { inp.value = b.dataset.new || ''; res.hidden = true; } const w = $('.who', b).cloneNode(true); const h = $('[data-face]', chosen); h.replaceChildren(...w.childNodes); chosen.hidden = false; find.hidden = true; $('.err', box)?.remove(); box.classList.remove('bad'); });
+  $('[data-again]', chosen).addEventListener('click', () => { id.value = ''; inp.value = lazy ? '' : inp.value; chosen.hidden = true; find.hidden = false; lazy || res.children.length || load(); inp.focus(); });
+  if (!lazy) return void (find.hidden || load());
+  // Medan pilihan: senarai muncul bila ditekan dan hilang bila orang ke medan lain.
+  inp.addEventListener('focus', load);
+  const away = e => { if (!box.isConnected) return removeEventListener('pointerdown', away); if (!box.contains(e.target)) { n++; res.hidden = true; } };
+  addEventListener('pointerdown', away); box.addEventListener('focusout', e => { if (e.relatedTarget && !box.contains(e.relatedTarget)) { n++; res.hidden = true; } });
 }
 
 /* ---------- tetapan kelulusan ---------- */
@@ -248,4 +252,6 @@ $$('form[data-now]').forEach(f => f.submit());
 $$('[data-wait]').forEach(w => { const k = 'wait-' + w.dataset.wait; let n = 0; try { n = +sessionStorage.getItem(k) || 0; sessionStorage.setItem(k, n + 1); } catch { n = 99; } if (n < 20) setTimeout(() => location.reload(), 6000); });
 $$('[data-auto]').forEach(b => b.addEventListener('change', () => b.form.submit()));
 ready(document); paint();
+// Kertas sentiasa cerah walaupun skrin gelap.
+let dim; addEventListener('beforeprint', () => { dim = document.documentElement.classList.contains('dk'); document.documentElement.classList.remove('dk'); }); addEventListener('afterprint', () => dim && document.documentElement.classList.add('dk'));
 if (location.hash === '#print') print();

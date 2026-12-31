@@ -11,6 +11,7 @@ use App\Models\Location;
 use App\Models\Plan;
 use App\Models\Rule;
 use App\Models\Stock;
+use App\Models\Supplier;
 use App\Models\Team;
 use App\Models\User;
 use App\Support\Billing;
@@ -55,6 +56,12 @@ class DatabaseSeeder extends Seeder
             Rule::where('kind', $k)->first()->update(['min' => $r[0], 'steps' => $r[1]]);
         }
 
+        // ---------- pembekal ----------
+        $sup = [];
+        foreach ([['Contoh Komputer Sdn Bhd', ['devices', 'repairs'], 'Lim Contoh'], ['Digital Rekaan Enterprise', ['devices', 'licences'], 'Aida Contoh'], ['Awan Perisian Sdn Bhd', ['licences'], 'Ravi Contoh'], ['Kedai Servis Contoh', ['repairs'], 'Man Contoh'], ['Kertas & Pena Trading', ['stationery'], 'Suzy Contoh'], ['Stesen Pejabat Rekaan', ['stationery', 'devices'], 'Hana Contoh'], ['Rangkaian Maju Contoh', ['devices'], null], ['Tinta Jaya Contoh', ['stationery'], 'Wong Contoh']] as $j => $x) {
+            $sup[] = Supplier::create(['name' => $x[0], 'kinds' => $x[1], 'person' => $x[2], 'phone' => '03-5550 10'.(10 + $j), 'email' => $x[2] ? 'jualan'.($j + 1).'@example.com' : null, 'address' => ($j * 7 + 3).', Jalan Contoh '.($j + 1).', 50000 Kuala Lumpur', 'note' => $j === 4 ? 'Hantar setiap Selasa dan Khamis. Tempoh bayaran 30 hari.' : null]);
+        }
+
         // ---------- peranti ----------
         $cost = ['laptop' => 3900, 'pc' => 3400, 'telefon' => 1900, 'tablet' => 2100, 'router' => 850, 'pelayan' => 9800, 'skrin' => 1100, 'pencetak' => 2700, 'projektor' => 2300, 'papan' => 260];
         $mix = ['laptop', 'laptop', 'skrin', 'laptop', 'pc', 'telefon', 'laptop', 'tablet', 'skrin', 'telefon', 'laptop', 'papan', 'router', 'laptop', 'pencetak', 'pc', 'projektor', 'telefon', 'laptop', 'skrin'];
@@ -63,7 +70,7 @@ class DatabaseSeeder extends Seeder
             $k = $i % 59 === 40 ? 'pelayan' : $mix[$i % 20];
             $d = $dep[$i % 8];
             $at = Carbon::today()->subDays(60 + mt_rand(0, 1300));
-            $a = Asset::create(['name' => ($k === 'pelayan' ? 'File' : $d).' '.strtolower(config("asetra.kinds.$k.0")).' '.(intdiv($i, 8) + 1), 'kind' => $k, 'tag' => Asset::nextTag($k), 'location_id' => $k === 'pelayan' ? $loc[8]->id : $loc[$i % 4 ? mt_rand(0, 8) : 0]->id, 'price' => ($cost[$k] + mt_rand(-3, 6) * 50) * 100, 'bought_on' => $at, 'life' => config("asetra.kinds.$k.3"), 'serial' => 'SN'.mt_rand(10000, 99999), 'warranty_on' => $at->copy()->addYears(3)]);
+            $a = Asset::create(['name' => ($k === 'pelayan' ? 'File' : $d).' '.strtolower(config("asetra.kinds.$k.0")).' '.(intdiv($i, 8) + 1), 'kind' => $k, 'tag' => Asset::nextTag($k), 'location_id' => $k === 'pelayan' ? $loc[8]->id : $loc[$i % 4 ? mt_rand(0, 8) : 0]->id, 'price' => ($cost[$k] + mt_rand(-3, 6) * 50) * 100, 'bought_on' => $at, 'life' => config("asetra.kinds.$k.3"), 'serial' => 'SN'.mt_rand(10000, 99999), 'warranty_on' => $at->copy()->addYears(3), 'supplier_id' => $i % 11 === 10 ? null : $sup[in_array($k, ['router', 'pelayan'], true) ? 6 : ($i % 3 ? 0 : ($i % 2 ? 1 : 5))]->id]);
             Carbon::setTestNow($at->copy()->addHours(9));
             $a->log('add');
             if (! in_array($k, ['router', 'pelayan', 'pencetak'], true) && $i % 6) {
@@ -85,7 +92,7 @@ class DatabaseSeeder extends Seeder
             $new = $j < 5;
             $doing = $j >= 5 && $j < 8;
             $day = now()->subDays($new ? $j + 1 : ($doing ? $j + 3 : ($j - 7) * 26));
-            $r = $a->repairs()->create(['team_id' => $t->id, 'by_id' => $admin->id, 'problem' => $bad[$j % 7], 'status' => $new ? 'new' : ($doing ? 'doing' : 'done'), 'vendor' => $new ? null : 'Kedai Servis Contoh', 'cost' => $new || $doing ? 0 : (80 + ($j * 37) % 420) * 100, 'started_at' => $new ? null : $day->copy()->addDay(), 'done_at' => $new || $doing ? null : $day->copy()->addDays(4)]);
+            $r = $a->repairs()->create(['team_id' => $t->id, 'by_id' => $admin->id, 'problem' => $bad[$j % 7], 'status' => $new ? 'new' : ($doing ? 'doing' : 'done'), 'supplier_id' => $new ? null : $sup[$j % 3 ? 3 : 0]->id, 'cost' => $new || $doing ? 0 : (80 + ($j * 37) % 420) * 100, 'started_at' => $new ? null : $day->copy()->addDay(), 'done_at' => $new || $doing ? null : $day->copy()->addDays(4)]);
             $r->forceFill(['created_at' => $day])->save();
             $a->log('fault', note: $r->problem);
             $doing && $a->update(['status' => 'repair']);
@@ -93,7 +100,10 @@ class DatabaseSeeder extends Seeder
 
         // ---------- lesen ----------
         foreach ([['Adobe Creative Cloud', 'Design', 6, 5, 9, 16800], ['Microsoft 365', 'Email and documents', 45, 41, 21, 13500], ['AutoCAD LT', 'Technical drawing', 2, 1, -4, 4600], ['Figma', 'Design', 8, 6, 62, 4320], ['Antivirus Pro', 'Security', 60, 38, 118, 3600], ['Windows 11 Pro', 'Operating system', 50, 33, null, 0], ['Zoom Workplace', 'Communication', 10, 10, 154, 7200], ['SQL Account', 'Accounting', 5, 4, 13, 3200], ['Canva Pro', 'Design', 10, 7, 205, 1980], ['TeamViewer', 'Remote support', 3, 2, 243, 2400], ['Power BI', 'Reports', 6, 3, 300, 2880], ['Slack Pro', 'Communication', 20, 14, 331, 6900]] as $j => $l) {
-            $x = Licence::create(['name' => $l[0], 'use' => $l[1], 'key' => strtoupper(implode('-', str_split(substr(md5($l[0]), 0, 20), 5))), 'seats' => $l[2], 'cost' => $l[5] * 100, 'ends_on' => $l[4] === null ? null : today()->addDays($l[4])]);
+            $x = Licence::create(['name' => $l[0], 'use' => $l[1], 'key' => strtoupper(implode('-', str_split(substr(md5($l[0]), 0, 20), 5))), 'seats' => $l[2], 'cost' => $l[5] * 100, 'ends_on' => $l[4] === null ? null : today()->addDays($l[4]), 'supplier_id' => $j === 9 ? null : $sup[$j % 4 === 1 ? 1 : 2]->id]);
+            Carbon::setTestNow(($l[4] === null ? now()->subMonths(8) : now()->addDays($l[4])->subYearNoOverflow())->min(now()));
+            $x->log('add');
+            Carbon::setTestNow();
             $x->users()->attach(collect($people)->slice($j % 3)->take($l[3])->pluck('id'));
         }
 
@@ -103,11 +113,11 @@ class DatabaseSeeder extends Seeder
         $items = [];
         foreach ($goods as $j => $g) {
             [$n, $p, $s, $u, $min, $max, $rm] = explode('|', $g);
-            $i = $items[] = Item::create(['name' => $n, 'pic' => $p, 'shelf' => $s, 'unit' => $u, 'min' => $min, 'max' => $max, 'price' => sen($rm)]);
+            $i = $items[] = Item::create(['name' => $n, 'pic' => $p, 'shelf' => $s, 'unit' => $u, 'min' => $min, 'max' => $max, 'price' => sen($rm), 'supplier_id' => $sup[$p === 'dakwat' ? 7 : ($j % 4 ? 4 : 5)]->id]);
             foreach ($stores as $k => $l) {
                 $f = $k ? .4 : 1;
                 Carbon::setTestNow(Carbon::now()->subDays(40));
-                StockDesk::receive($i, $l, (int) ceil($max * $f) + ($k ? $min : 0));
+                StockDesk::receive($i, $l, (int) ceil($max * $f) + ($k ? $min : 0), kind: 'open');
                 Carbon::setTestNow();
                 if (($j * 3 + $k * 5) % 7 === 0) {
                     $q = Stock::where('item_id', $i->id)->where('location_id', $l->id)->value('qty');
@@ -124,6 +134,18 @@ class DatabaseSeeder extends Seeder
                 StockDesk::take($i, $l, $n, $people[($j * 11) % 40], null);
                 Carbon::setTestNow();
             }
+        }
+
+        // Hantaran pembekal sepanjang tahun, kemudian habis digunakan.
+        for ($j = 0; $j < 66; $j++) {
+            $i = $items[($j * 3) % 20];
+            $l = $stores[$j % 4 ? 0 : $j % $stores->count()];
+            $n = max(2, (int) ceil($i->max * (.12 + ($j % 5) * .04)));
+            Carbon::setTestNow(Carbon::now()->subDays(345 - $j * 5));
+            StockDesk::receive($i, $l, $n, $i->supplier_id);
+            Carbon::setTestNow(Carbon::now()->addDays(3));
+            StockDesk::take($i, $l, $n, $people[($j * 13) % 40], null);
+            Carbon::setTestNow();
         }
 
         // ---------- permohonan ----------

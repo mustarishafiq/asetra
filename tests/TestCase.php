@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Notification;
 
@@ -27,6 +28,7 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Request::setTrustedHosts([]);
         Notification::fake();
         Lang::handleMissingKeysUsing(function (string $k, array $r, ?string $l) {
             if ($l === 'ms') {

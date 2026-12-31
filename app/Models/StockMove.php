@@ -27,16 +27,29 @@ class StockMove extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
+    }
+
     public function by(): BelongsTo
     {
         return $this->belongsTo(User::class, 'by_id');
+    }
+
+    /** Jenis pergerakan tanpa nama orang, untuk lajur eksport. */
+    public function name(): string
+    {
+        return match ($this->kind) {
+            'take' => __('Taken'), 'in' => __('Moved in'), 'out' => __('Moved out'), 'receive' => __('Stock received'), 'open' => __('Opening stock'), 'count' => __('Count corrected'), default => $this->kind,
+        };
     }
 
     public function text(): string
     {
         return match ($this->kind) {
             'take' => __('Taken by :who', ['who' => $this->user?->name ?? __('someone')]), 'in' => __('Moved in'), 'out' => __('Moved out'),
-            'receive' => __('Stock received'), 'count' => __('Count corrected'), default => $this->kind,
+            'receive' => $this->supplier ? __('Received from :who', ['who' => $this->supplier->name]) : __('Stock received'), 'open' => __('Opening stock'), 'count' => __('Count corrected'), default => $this->kind,
         };
     }
 }

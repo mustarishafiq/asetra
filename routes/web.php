@@ -52,12 +52,19 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::get('stationery/branches', [C\StockController::class, 'branches'])->name('stationery.branches');
     Route::get('stationery/take', [C\StockController::class, 'basket'])->name('stationery.take');
     Route::post('stationery/take', [C\StockController::class, 'take']);
+    Route::get('suppliers/pick', [C\SupplierController::class, 'pick'])->name('suppliers.pick');
+    Route::middleware('can:reports')->group(function () {
+        Route::get('reports', [C\ReportController::class, 'index'])->name('reports');
+        Route::get('reports/export', [C\ReportController::class, 'export'])->name('reports.export');
+    });
     Route::get('people/pick', [C\PeopleController::class, 'pick'])->name('people.pick');
     Route::get('people/{user}', [C\PeopleController::class, 'show'])->whereNumber('user')->name('people.show');
 
     Route::match(['get', 'post'], 'pay/go/{code}', [C\PayController::class, 'go'])->name('pay.go');
     Route::match(['get', 'post'], 'pay/demo/{code}', [C\PayController::class, 'demo'])->name('pay.demo');
     Route::middleware('can:stock')->group(function () {
+        Route::get('stationery/export', [C\StockController::class, 'exporting'])->name('stationery.export');
+        Route::get('stationery/export/file', [C\StockController::class, 'export'])->name('stationery.export.file');
         Route::get('stationery/buy', [C\StockController::class, 'buy'])->name('stationery.buy');
         Route::post('stationery/buy', [C\StockController::class, 'bought']);
         Route::get('stationery/{item}', [C\StockController::class, 'show'])->whereNumber('item')->name('stationery.show');
@@ -85,6 +92,8 @@ Route::middleware(['auth', 'tenant'])->group(function () {
 
         Route::get('licences', [C\LicenceController::class, 'index'])->name('licences');
         Route::post('licences', [C\LicenceController::class, 'store']);
+        Route::get('licences/export', [C\LicenceController::class, 'exporting'])->name('licences.export');
+        Route::get('licences/export/file', [C\LicenceController::class, 'export'])->name('licences.export.file');
         Route::get('licences/{licence}', [C\LicenceController::class, 'show'])->name('licences.show');
         Route::get('licences/{licence}/edit', [C\LicenceController::class, 'edit'])->name('licences.edit');
         Route::post('licences/{licence}', [C\LicenceController::class, 'update'])->name('licences.update');
@@ -99,11 +108,21 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         Route::post('stationery/{item}', [C\StockController::class, 'update'])->whereNumber('item')->name('stationery.update');
 
         Route::get('loans', [C\AssetController::class, 'loans'])->name('loans');
+        Route::get('loans/export', [C\AssetController::class, 'loansExport'])->name('loans.export');
         Route::post('loans/{asset}/nudge', [C\AssetController::class, 'nudge'])->name('loans.nudge');
         Route::get('people', [C\PeopleController::class, 'index'])->name('people');
         Route::get('repairs', [C\RepairController::class, 'index'])->name('repairs');
+        Route::get('repairs/export', [C\RepairController::class, 'export'])->name('repairs.export');
         Route::get('repairs/{repair}', [C\RepairController::class, 'show'])->name('repairs.show');
         Route::post('repairs/{repair}', [C\RepairController::class, 'update'])->name('repairs.update');
+        Route::get('suppliers', [C\SupplierController::class, 'index'])->name('suppliers');
+        Route::post('suppliers', [C\SupplierController::class, 'store']);
+        Route::get('suppliers/new', [C\SupplierController::class, 'create'])->name('suppliers.new');
+        Route::get('suppliers/export', [C\SupplierController::class, 'export'])->name('suppliers.export');
+        Route::get('suppliers/{supplier}', [C\SupplierController::class, 'show'])->whereNumber('supplier')->name('suppliers.show');
+        Route::get('suppliers/{supplier}/edit', [C\SupplierController::class, 'edit'])->name('suppliers.edit');
+        Route::post('suppliers/{supplier}', [C\SupplierController::class, 'update'])->whereNumber('supplier')->name('suppliers.update');
+        Route::post('suppliers/{supplier}/delete', [C\SupplierController::class, 'destroy'])->name('suppliers.delete');
         Route::get('audit', [C\AuditController::class, 'index'])->name('audit');
         Route::post('audit', [C\AuditController::class, 'start']);
         Route::post('audit/find', [C\AuditController::class, 'find'])->name('audit.find');

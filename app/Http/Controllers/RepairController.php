@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Asset;
 use App\Models\Repair;
+use App\Models\Supplier;
 use App\Support\Desk;
+use App\Support\Sheet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -22,6 +24,14 @@ class RepairController extends Controller
         }
 
         return view('repairs.index', ['cols' => $cols, 'take' => $take]);
+    }
+
+    public function export()
+    {
+        $say = ['new' => __('Needs repair'), 'doing' => __('Being repaired'), 'done' => __('Done')];
+
+        return Sheet::csv('repairs', [__('Tag'), __('Name'), __('Location'), __('Problem'), __('Status'), __('Repaired by'), __('Reported on'), __('Started on'), __('Done on'), __('Cost')],
+            Repair::with(['asset.location', 'supplier'])->orderBy('id')->lazy()->map(fn ($x) => [$x->asset->tag, $x->asset->name, $x->asset->location->name, $x->problem, $say[$x->status], $x->supplier?->name, $x->created_at->toDateString(), $x->started_at?->toDateString(), $x->done_at?->toDateString(), Sheet::rm($x->cost)]));
     }
 
     public function create(Asset $asset)
@@ -45,13 +55,13 @@ class RepairController extends Controller
 
     public function show(Repair $repair)
     {
-        return view('repairs.show', ['x' => $repair->load(['asset.location', 'asset.user', 'by'])]);
+        return view('repairs.show', ['x' => $repair->load(['asset.location', 'asset.user', 'by', 'supplier'])]);
     }
 
     public function update(Request $r, Repair $repair)
     {
-        $d = $r->validate(['do' => 'required|in:start,done,drop', 'vendor' => 'nullable|string|max:80', 'cost' => 'nullable|numeric|min:0|max:1000000']);
-        DB::transaction(function () use ($repair, $d) {
+        $d = $r->validate(['do' => 'required|in:start,done,drop', 'cost' => 'nullable|numeric|min:0|max:1000000']);
+        DB::transaction(function () use ($r, $repair, $d) {
             $x = Repair::whereKey($repair->id)->lockForUpdate()->with('asset')->firstOrFail();
             $a = $x->asset;
             $x->status === ['start' => 'new', 'done' => 'doing', 'drop' => 'new'][$d['do']] || Desk::no('do', __('This repair was already updated. Refresh the page.'));
@@ -59,11 +69,11 @@ class RepairController extends Controller
                 $x->delete();
             } elseif ($d['do'] === 'start') {
                 $a->status === 'pending' && Desk::no('do', __('This device is waiting for approval. Decide the request first.'));
-                $x->update(['status' => 'doing', 'started_at' => now(), 'vendor' => $d['vendor'] ?? null]);
+                $x->update(['status' => 'doing', 'started_at' => now(), 'supplier_id' => Supplier::from($r, 'repairs')]);
                 $a->update(['status' => 'repair']);
                 $a->log('repair');
             } else {
-                $x->update(['status' => 'done', 'done_at' => now(), 'cost' => sen($d['cost'] ?? 0), 'vendor' => $d['vendor'] ?? $x->vendor]);
+                $x->update(['status' => 'done', 'done_at' => now(), 'cost' => sen($d['cost'] ?? 0), 'supplier_id' => Supplier::from($r, 'repairs')]);
                 // Peranti kembali kepada pemegang asal kalau ada.
                 $a->update(['status' => $a->user_id ? 'used' : 'free']);
                 $a->log('fixed');

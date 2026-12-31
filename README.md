@@ -9,6 +9,9 @@ Sistem aset pejabat: peranti, lesen perisian dan alat tulis. Satu pemasangan bol
 - **Alat tulis**: setiap cawangan simpan stok sendiri, ambil, terima, kira semula, pindah antara cawangan, senarai beli.
 - **Kelulusan**: boleh hidup atau mati untuk peranti, lesen, alat tulis dan pindah stok. Sampai 4 peringkat, dan boleh ikut jumlah RM.
 - **Peminjam**: profil setiap orang dengan apa yang dipegang dan sejarahnya.
+- **Pembekal**: siapa bekalkan apa, orang untuk dihubungi, dan berapa yang dibayar kepada setiap satu.
+- **Laporan**: belanja, nilai dan susut nilai peranti, tempat lesen yang kosong, guna alat tulis, dan kos servis. Tapis ikut tempoh dan lokasi, cetak atau eksport ke CSV.
+- **Eksport CSV**: peranti, lesen (tanpa kunci), alat tulis dan pergerakannya, pinjaman, servis, pembekal dan setiap laporan.
 - **Audit**: imbas QR dengan kamera atau taip tag, dan lihat apa yang belum jumpa.
 - **Pemilik platform** (`/owner`): pelanggan, pakej, harga dan invois.
 
@@ -93,7 +96,7 @@ Sambung di `/owner/invoices`, butang **Sambung**. Satu gateway aktif pada satu m
 php artisan test
 ```
 
-Ujian meliputi kelulusan berperingkat, stok yang ditahan, data syarikat yang diasingkan, peranan, had pakej, invois, import, dan setiap skrin dalam Bahasa Melayu.
+Ujian meliputi kelulusan berperingkat, stok yang ditahan, data syarikat yang diasingkan, peranan, had pakej, invois, import, jumlah dalam laporan, eksport, dan setiap skrin dalam Bahasa Melayu.
 
 ## Kod pihak lain
 

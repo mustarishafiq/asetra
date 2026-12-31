@@ -28,12 +28,13 @@ class PagesTest extends TestCase
         $bad = Pay::create(['pay_link_id' => PayLink::active()->value('id'), 'bill_id' => $open->id, 'code' => 'AS99999X', 'amount' => 100, 'status' => 'paid', 'problem' => 'amount', 'paid_at' => now()]);
         $go = fn (User $u, array $x) => collect($x)->each(fn ($p) => $this->assertSame(200, $this->actingAs($u)->get($p)->getStatusCode(), $p));
         $go($a, ['/', 'account', 'account/two-step', 'more', 'scan', 'assets', 'assets?view=table', 'assets?q=zzz', 'assets/labels?ids=1,2', 'assets/1', 'assets/2/edit', 'assets/2/fault', 'assets/export', 'add', 'add?what=licence', 'add?what=stationery',
-            'licences', 'licences?when=soon', 'licences/1', 'licences/1/edit', 'licences/1/renew', 'loans', 'loans?when=late', 'people', 'people?has=late', 'people/2', 'people/pick', 'repairs', "repairs/$rep[new]", "repairs/$rep[doing]", "repairs/$rep[done]",
+            'licences', 'licences?when=soon', 'licences/1', 'licences/1/edit', 'licences/1/renew', 'loans', 'loans?when=late', 'people', 'people?has=late', 'people/2', 'people/pick', 'suppliers', 'suppliers?q=zzz', 'suppliers?show=off', 'suppliers/1', 'suppliers/5', 'suppliers/1/edit', 'suppliers/new', 'suppliers/pick?q=baru', 'suppliers/pick?kind=repairs', 'suppliers/export', 'assets?supplier=1', 'reports', 'reports?per=month', 'reports?per=90&place=1', 'reports?per=own&from=2024-01-01&to=2026-12-31', 'reports?tab=devices', 'reports?tab=licences', 'reports?tab=stationery', 'reports?tab=stationery&place=1', 'reports?tab=repairs', 'reports?tab=repairs&per=month', 'licences/export', 'stationery/export', 'loans/export', 'repairs/export', 'repairs', "repairs/$rep[new]", "repairs/$rep[doing]", "repairs/$rep[done]",
             'stationery', 'stationery?low=1', 'stationery/1', 'stationery/1/edit', 'stationery/1?do=move', 'stationery/branches', 'stationery/buy', 'stationery/take?at=1&items=1:2', 'approvals', 'approvals?turn=closed', "approvals/$ask", "approvals/$ask?reject=1", 'audit',
             'settings', 'settings/staff', 'settings/staff/2', 'settings/staff/new', 'settings/locations', 'settings/locations/1', 'settings/locations/new', 'settings/brand', 'billing', 'billing/plan', "billing/$bill", 'import/assets', 'import/staff', 'import/assets/sample',
             'owner', 'owner/customers', 'owner/customers/new', 'owner/customers/2', 'owner/plans', 'owner/plans/1', 'owner/invoices', 'owner/customers?state=late', 'owner/invoices?month=2026-12', "owner/invoices/$bill", 'owner/payments', 'owner/payments?new=1', "owner/payments/$bad->id", "billing/$open->id", "billing/$open->id?pay=$bad->code"]);
         $go(User::where('role', 'hod')->first(), ['/', 'approvals', 'stationery', 'request', 'account']);
         $go(User::where('role', 'staff')->whereNotNull('password')->first(), ['/', 'approvals', 'stationery', 'request', 'request?what=licence', 'more', 'scan']);
+        $go(User::where('role', 'finance')->first(), ['/', 'reports', 'reports?tab=devices', 'more']);
         $this->actingAs($a)->get('assets/9999')->assertNotFound();
         $this->artisan('asetra:daily')->assertSuccessful();
 
@@ -48,7 +49,7 @@ class PagesTest extends TestCase
     public function test_new_company_starts_empty_without_errors(): void
     {
         $a = $this->company();
-        foreach (['/', 'assets', 'licences', 'stationery', 'approvals', 'loans', 'people', 'repairs', 'audit', 'settings', 'settings/staff', 'settings/locations', 'billing'] as $p) {
+        foreach (['/', 'assets', 'licences', 'stationery', 'approvals', 'loans', 'people', 'repairs', 'suppliers', 'reports', 'reports?tab=devices', 'reports?tab=licences', 'reports?tab=stationery', 'reports?tab=repairs', 'audit', 'settings', 'settings/staff', 'settings/locations', 'billing'] as $p) {
             $this->actingAs($a)->get($p)->assertOk();
         }
     }
@@ -75,7 +76,7 @@ class PagesTest extends TestCase
         $this->post("assets/$d->id/back", ['location_id' => $a->location_id, 'problem' => 'Skrin retak'])->assertSessionHasNoErrors();
         $this->assertNull($d->refresh()->user_id);
         $r = Repair::firstOrFail();
-        $this->post("repairs/$r->id", ['do' => 'start', 'vendor' => 'Kedai'])->assertSessionHasNoErrors();
+        $this->post("repairs/$r->id", ['do' => 'start', 'supplier_name' => 'Kedai'])->assertSessionHasNoErrors();
         $this->assertSame('repair', $d->refresh()->status);
         $this->post("repairs/$r->id", ['do' => 'done', 'cost' => '120.50'])->assertSessionHasNoErrors();
         $this->assertSame(['free', 12050], [$d->refresh()->status, $r->refresh()->cost]);

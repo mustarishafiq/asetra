@@ -4,7 +4,7 @@
 --blue:#DCE6FF;--blue-i:#1B3DB0;--orange:#FFE6D6;--orange-i:#8A3410;--green:#D9F4E7;--green-i:#0A5C3D;--violet:#EBE1FD;--violet-i:#5423B0;--rose:#FFE1E9;--rose-i:#9B1C4A;--amber:#FFEDC9;--amber-i:#7A4300;--grey:#E6EBF6;--grey-i:#46516E;--redt:#FEE2E0;--redt-i:#A11C12;
 --gd0:#C9D4EE;--gd1:#A5B3D6;--gdr:#8593BF;color-scheme:light;accent-color:var(--p)}
 .dk{--pt:color-mix(in srgb,var(--p) 42%,#fff);--pf:color-mix(in srgb,var(--p) 30%,#1A2238);--bg:#0F1524;--card:#1A2238;--soft:#222C48;--art:#27324F;--ink:#E9EEFC;--dim:#B7C2DE;--line:#303A55;--edge:#465070;--in:#141B2F;--red:#F0604F;--ok:#2FA57A;--warn:#E39A24;--night:#0B1020;--sh:0 0 0 1px rgba(160,180,230,.07),0 8px 24px rgba(0,0,0,.22);
---c1:#5B82FF;--c2:#F07F4C;--c3:#2FA57A;--c4:#A277F2;--c5:#DB9A2B;--c6:#7483AA;
+--c1:#5B82FF;--c2:#E0703C;--c3:#2FA57A;--c4:#A277F2;--c5:#DB9A2B;--c6:#7483AA;
 --blue:#29365A;--blue-i:#B7CBFF;--orange:#482F22;--orange-i:#FDB796;--green:#1C3B2E;--green-i:#92DAB5;--violet:#382F55;--violet-i:#D0BCFF;--rose:#482A39;--rose-i:#FCB3C7;--amber:#46341B;--amber-i:#F6C27E;--grey:#2E3650;--grey-i:#C7D3EE;--redt:#492A2B;--redt-i:#FEB1A4;
 --gd0:#7486B8;--gd1:#46558A;--gdr:#8593BF;--gds:#33426F;--bt1:#8492BC;--bt2:#A9B5D6;--sv1:#6577AB;--sv2:#33426F;--qr:#E3EAFB;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -153,3 +153,23 @@ dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(720p
 .fcz+small{min-width:0}
 @media(min-width:861px){.lw .r{flex-direction:column;align-items:stretch;gap:9px;padding:7px 7px 10px}.lw .r .th{flex:1;width:auto;height:auto;min-height:64px}.lw .r .th .a{width:84px;height:67px}.lw .r .tx{flex:none;padding:0 5px}.lw:has(>:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:370px){:has(>.fcz+small){flex-wrap:wrap}.fcz+small{flex:1 0 100%}}
+
+/* laporan dan pembekal */
+.pl2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}.ax{height:190px;display:flex;flex-direction:column;justify-content:space-between;font-size:12px;color:var(--dim);text-align:right;margin:-8px 0 0;height:206px;font-variant-numeric:tabular-nums}.ax2{background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}.ax2 .stk{max-width:24px}.colx span{white-space:nowrap}.rb{font-size:21px;letter-spacing:-.03em;white-space:nowrap}
+.hb{display:grid;gap:7px}.hb>*{display:block;padding:6px 10px;margin:0 -10px;border-radius:8px}.hb>a{transition:background .15s}.hb>a:hover{background:var(--soft)}.hb .kv{align-items:baseline}.hb strong{overflow-wrap:anywhere;font-weight:600}.hb .bar{height:9px}
+.scr{overflow-x:auto;position:relative;margin-top:6px}.tb.rp{min-width:620px}.tb.rp th[scope=row]{color:var(--ink);font-size:14.5px;font-weight:600;border-top:1px solid var(--line);padding-top:8px;padding-bottom:8px}.tb.rp tfoot td,.tb.rp tfoot th[scope=row]{font-weight:700;background:var(--soft)}.tb.rp thead th{white-space:nowrap}
+.rf select,.dts .in{flex:0 1 auto}.dts{display:flex;gap:10px}.dts .in{height:48px;border:0;box-shadow:var(--sh);background:var(--card);padding:0 12px;width:auto;font-weight:600}.ct{display:grid;gap:14px}.ct strong{overflow-wrap:anywhere}.fg.one{grid-template-columns:minmax(0,1fr)}.po{display:none}.sq2>:last-child:nth-child(odd){grid-column:1/-1}.sq2>.card{min-width:0}
+.res[hidden]+*{margin:0}.mono .ico{margin:auto}
+@media(max-width:860px){.g2.sq2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:759px){.tb.rp th:nth-child(n+4),.tb.rp td:nth-child(n+4){display:table-cell}.tb.rp th:first-child{position:sticky;left:0;background:var(--card);z-index:1;max-width:190px;min-width:130px}.tb.rp tfoot th:first-child{background:var(--soft)}.tb.rp tbody tr:hover th:first-child{background:var(--soft)}}
+@media(max-width:560px){.dts{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.dts .in{width:100%;padding:0 8px;font-size:14px}.rf select:last-of-type:nth-of-type(odd){grid-column:1/-1}.pl2{gap:7px}.ax{font-size:11px}.rb{font-size:18px}.rpc .acts .b{width:44px;padding:0}.g3.k3>.tile.big{flex-direction:column;align-items:flex-start;gap:6px}}
+/* carta mengisi tinggi kad di sebelahnya */
+.two.eq>.card:has(.plot){display:flex;flex-direction:column}.plot{flex:1;display:flex;flex-direction:column}.pl2{flex:1}.pl2>div:last-child{display:flex;flex-direction:column}.pl2 .cols{flex:1 0 190px;height:auto;min-height:190px}.pl2 .cols>div{height:auto;align-self:stretch}.ax{height:auto;margin-bottom:18px}
+.tb.rp td{white-space:nowrap}.nm strong{white-space:nowrap}
+@media(min-width:760px){.tb.rp th:first-child{min-width:210px;position:sticky;left:0;background:var(--card);z-index:1}.tb.rp tfoot th:first-child,.tb.rp tbody tr:hover th:first-child{background:var(--soft)}}
+@media(max-width:759px){.tb.rp .who>.mono{display:none}.tb.rp th:first-child{min-width:128px;max-width:170px}.tb.rp thead th{padding-top:6px}}
+@media(max-width:560px){.dts{order:3}.nm .tile.big{padding:11px 10px;gap:8px}.nm .tile.big strong{font-size:17px;letter-spacing:-.03em}.nm .tile.big svg.a,.nm .tile.big .fc{width:36px;height:30px}}
+@media print{.po{display:block;margin-bottom:4mm}.po p{color:var(--dim)}.np,.filt,.tabs{display:none!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}.view{gap:5mm}.card{border:1px solid #DEE4F1;break-inside:avoid}.rpc{break-inside:auto}.rpc tr{break-inside:avoid}.scr{overflow:visible}.tb.rp{min-width:0;font-size:9pt}.tb.rp th[scope=row]{font-size:9pt}.tb.rp .th{display:none}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g2.sq2{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1.5fr 1fr}.lift:hover{transform:none}}
+@media(max-height:860px) and (min-width:1081px){.nav a{height:42px}.nav{gap:2px}.side{gap:16px;padding-top:18px}}
+@media(max-width:560px){.pf .in>.acts{flex-wrap:nowrap;gap:8px}.pf .in>.acts .b{min-width:0;padding:0 8px}}
+@media print{.tb.rp th:first-child{position:static!important;min-width:110px!important}.tb.rp td:not(.num){white-space:normal}.tb.rp tfoot{display:table-row-group}.tb.rp td,.tb.rp th[scope=row]{padding-top:4px;padding-bottom:4px}.tb.rp .mono{display:none}.nm .tile.big{padding:8px;gap:7px}.nm .tile.big strong{font-size:12pt}.nm .tile.big svg.a,.nm .tile.big .fc{width:30px;height:25px}.pl2 .cols{flex-basis:130px;min-height:130px}.two.eq>.card{padding:12px}.hb>*{padding:2px 10px}.hb{gap:3px}.view{gap:3mm}}

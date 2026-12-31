@@ -22,6 +22,11 @@ class Repair extends Model
         return $this->belongsTo(Asset::class);
     }
 
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
+    }
+
     public function by(): BelongsTo
     {
         return $this->belongsTo(User::class, 'by_id');

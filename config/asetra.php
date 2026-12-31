@@ -30,6 +30,8 @@ return [
     'uses' => ['Design', 'Email and documents', 'Security', 'Operating system', 'Communication', 'Accounting', 'Technical drawing', 'Reports', 'Remote support', 'Other'],
     'faces' => ['h0', 'h1', 'h2', 'h3', 'l0', 'l1', 'b0', 'i0', 'i1', 'm0', 'm1', 'm2', 'm3', 'c0', 'c1', 'n0', 'n1', 'x0'],
     'colours' => ['blue' => '#2450E0', 'green' => '#0F7A55', 'purple' => '#6D3FE0', 'red' => '#C4291C', 'orange' => '#B8500B', 'grey' => '#3B4664'],
+    // apa yang dibekalkan pembekal: nama, lukisan, warna latar
+    'supplies' => ['devices' => ['Devices', 'i-laptop', 'blue'], 'licences' => ['Licences', 'i-lesen', 'orange'], 'repairs' => ['Repairs', 'a-alat', 'violet'], 'stationery' => ['Stationery', 'i-buku', 'green']],
     // urusan yang boleh perlukan kelulusan
     'rules' => [
         'device' => ['Use a device', 'i-laptop', 'blue', ['hod', 'admin']], 'licence' => ['Use a licence', 'i-lesen', 'rose', ['hod', 'finance', 'admin']],

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Asset;
 use App\Models\Location;
+use App\Models\Supplier;
 use App\Models\User;
 use App\Support\Desk;
 use App\Support\Sheet;
@@ -18,7 +19,7 @@ class ImportController extends Controller
     private const MAX = 2000;
 
     private const HEAD = [
-        'assets' => ['Name', 'Type', 'Tag', 'Serial', 'Location', 'Price', 'Bought on', 'Staff no'],
+        'assets' => ['Name', 'Type', 'Tag', 'Serial', 'Location', 'Price', 'Bought on', 'Staff no', 'Supplier'],
         'staff' => ['Name', 'Staff no', 'Department', 'Email', 'Location'],
     ];
 
@@ -32,7 +33,7 @@ class ImportController extends Controller
         $l = Location::orderBy('id')->value('name');
 
         return Sheet::csv("sample-$what", self::HEAD[$what], $what === 'assets'
-            ? [['MacBook Air 13', 'Laptop', '', 'C02XK1', $l, '4999.00', '2026-03-14', ''], ['Dell P2422H', 'Screen', 'PJ-0101', '', $l, '650', '', '']]
+            ? [['MacBook Air 13', 'Laptop', '', 'C02XK1', $l, '4999.00', '2026-03-14', '', 'Contoh Komputer Sdn Bhd'], ['Dell P2422H', 'Screen', 'PJ-0101', '', $l, '650', '', '', '']]
             : [['Aina Rahman', 'S-1001', 'Marketing', '', $l], ['Daniel Lim', 'S-1002', 'Accounts', 'daniel@example.com', $l]]);
     }
 
@@ -103,7 +104,7 @@ class ImportController extends Controller
             if ($bad) {
                 continue;
             }
-            $a = Asset::create(['name' => $x['name'], 'kind' => $kind, 'tag' => $tag, 'serial' => mb_substr($x['serial'] ?? '', 0, 80) ?: null, 'location_id' => $place, 'price' => sen($x['price'] ?? 0), 'bought_on' => $date, 'life' => config("asetra.kinds.$kind.3")] + ($who ? ['user_id' => $who, 'status' => 'used', 'lent_on' => today()] : []));
+            $a = Asset::create(['name' => $x['name'], 'kind' => $kind, 'tag' => $tag, 'serial' => mb_substr($x['serial'] ?? '', 0, 80) ?: null, 'location_id' => $place, 'price' => sen($x['price'] ?? 0), 'bought_on' => $date, 'supplier_id' => Supplier::named(mb_substr($x['supplier'] ?? '', 0, 80), 'devices')?->id, 'life' => config("asetra.kinds.$kind.3")] + ($who ? ['user_id' => $who, 'status' => 'used', 'lent_on' => today()] : []));
             $a->log('add');
             $who && $a->log('give', User::find($who));
         }

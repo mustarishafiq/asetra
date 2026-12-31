@@ -30,13 +30,13 @@ class Menu
         $n = self::counts($u);
         $all = [
             ['home', 'Home', 'home'], ['assets', 'Assets', 'cube', 'admin'], ['licences', 'Licences', 'key', 'admin'], ['request', 'Request', 'plus', 'others', 'i-laptop', 'blue'], ['stationery', 'Stationery', 'pencil', null, 'i-buku', 'amber'], ['approvals', $u->role === 'staff' ? 'My requests' : 'Approvals', 'clip', null, 'a-ok', 'green'],
-            ['loans', 'Loans', 'swap', 'admin', 'a-pinjam', 'green'], ['people', 'Borrowers', 'user', 'admin', 'f-l1', 'rose'], ['repairs', 'Repairs', 'wrench', 'admin', 'a-alat', 'orange'], ['audit', 'Audit', 'scan', 'admin', 'i-qr', 'blue'], ['settings', 'Settings', 'sliders', 'admin', 'a-tetap', 'violet'],
+            ['loans', 'Loans', 'swap', 'admin', 'a-pinjam', 'green'], ['people', 'Borrowers', 'user', 'admin', 'f-l1', 'rose'], ['repairs', 'Repairs', 'wrench', 'admin', 'a-alat', 'orange'], ['suppliers', 'Suppliers', 'truck', 'admin', 'a-lori', 'amber'], ['audit', 'Audit', 'scan', 'admin', 'i-qr', 'blue'], ['reports', 'Reports', 'chart', 'reports', 'a-lapor', 'green'], ['settings', 'Settings', 'sliders', 'admin', 'a-tetap', 'violet'],
         ];
 
         return array_values(array_map(
             fn ($x) => ['key' => $x[0], 'label' => __($x[1]), 'icon' => $x[2], 'url' => route($x[0]), 'n' => $n[$x[0]] ?? 0, 'art' => $x[4] ?? '', 'tint' => $x[5] ?? 'blue'],
             array_filter($all, fn ($x) => match ($x[3] ?? null) {
-                'admin' => $u->isAdmin(), 'others' => ! $u->isAdmin(), default => true
+                'admin' => $u->isAdmin(), 'others' => ! $u->isAdmin(), 'reports' => $u->reads(), default => true
             })
         ));
     }

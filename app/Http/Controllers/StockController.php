@@ -6,8 +6,10 @@ use App\Models\Item;
 use App\Models\Location;
 use App\Models\Stock;
 use App\Models\StockMove;
+use App\Models\Supplier;
 use App\Models\User;
 use App\Support\Desk;
+use App\Support\Sheet;
 use App\Support\StockDesk;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -73,6 +75,27 @@ class StockController extends Controller
             'rows' => $this->places($r->user())->filter(fn ($l) => cari($r) === '' || mb_stripos($l->name, cari($r)) !== false)->sortByDesc(fn ($l) => $low[$l->id] ?? 0)]);
     }
 
+    public function exporting(Request $r)
+    {
+        return view('stock.export', ['places' => $this->places($r->user())->filter(fn ($l) => $r->user()->keeps($l))->values(), 'at' => $r->integer('at')]);
+    }
+
+    /** Stok sekarang atau setiap pergerakan. Ketua cawangan hanya dapat cawangannya. */
+    public function export(Request $r)
+    {
+        $d = $r->validate(['what' => 'required|in:stock,moves', 'at' => 'nullable|integer', 'from' => 'nullable|date', 'to' => 'nullable|date|after_or_equal:from']);
+        $places = $this->places($r->user())->filter(fn ($l) => $r->user()->keeps($l))->pluck('name', 'id');
+        $ids = empty($d['at']) ? $places->keys() : $places->keys()->intersect([(int) $d['at']]);
+        if ($d['what'] === 'stock') {
+            return Sheet::csv('stationery', [__('Location'), __('Item'), __('Category'), __('Unit'), __('In store'), __('Reserved'), __('Minimum level'), __('Fill up to'), __('Unit price'), __('Stock value'), __('Status'), __('Usual supplier')],
+                Stock::whereIn('location_id', $ids)->with('item.supplier')->get()->filter(fn ($s) => $s->item->active)->sortBy(fn ($s) => $places[$s->location_id].'|'.$s->item->name)->map(fn ($s) => [$places[$s->location_id], $s->item->name, __(config("asetra.shelves.{$s->item->shelf}.0")), $s->item->unitName(), $s->qty, $s->held, $s->item->min, $s->item->max, Sheet::rm($s->item->price), Sheet::rm($s->qty * $s->item->price), $s->isLow() ? ($s->free() ? __('Low stock') : __('Out of stock')) : __('Enough'), $s->item->supplier?->name]));
+        }
+
+        return Sheet::csv('stationery-moves', [__('Date'), __('Location'), __('Item'), __('What happened'), __('Quantity'), __('Unit'), __('Left'), __('Value'), __('Person'), __('Department'), __('Supplier')],
+            StockMove::whereIn('location_id', $ids)->when($d['from'] ?? null, fn ($q, $x) => $q->whereDate('created_at', '>=', $x))->when($d['to'] ?? null, fn ($q, $x) => $q->whereDate('created_at', '<=', $x))->with(['item', 'user', 'supplier'])->orderBy('id')->lazy()
+                ->map(fn ($m) => [$m->created_at->format('Y-m-d H:i'), $places[$m->location_id], $m->item->name, $m->name(), $m->qty, $m->item->unitName(), $m->left, Sheet::rm($m->value), $m->user?->name, $m->department ? __($m->department) : null, $m->supplier?->name]));
+    }
+
     // ---------- ambil ----------
 
     /** Isi troli dari browser dipaparkan semula dengan harga dan baki sebenar. */
@@ -107,8 +130,8 @@ class StockController extends Controller
         $rows = Stock::where('item_id', $item->id)->with('location')->get()->filter(fn ($s) => $s->location->stocked)->sortByDesc(fn ($s) => $s->location_id === $at->id)->values();
         $uses = StockMove::where('item_id', $item->id)->where('kind', 'take')->where('created_at', '>=', now()->subDays(90))->when(! $r->user()->isAdmin(), fn ($q) => $q->where('location_id', $at->id))->selectRaw('department, -sum(qty) n')->groupBy('department')->orderByDesc('n')->take(5)->pluck('n', 'department');
 
-        return view('stock.show', ['i' => $item, 'at' => $at, 's' => $rows->firstWhere('location_id', $at->id) ?? new Stock(['item_id' => $item->id, 'location_id' => $at->id, 'qty' => 0, 'held' => 0]), 'rows' => $rows, 'uses' => $uses, 'keeps' => $r->user()->keeps($at),
-            'do' => in_array($r->input('do'), ['receive', 'count', 'move'], true) ? $r->input('do') : null, 'log' => StockMove::where('item_id', $item->id)->where('location_id', $at->id)->with('user')->latest('id')->take(12)->get()]);
+        return view('stock.show', ['i' => $item->load('supplier'), 'at' => $at, 's' => $rows->firstWhere('location_id', $at->id) ?? new Stock(['item_id' => $item->id, 'location_id' => $at->id, 'qty' => 0, 'held' => 0]), 'rows' => $rows, 'uses' => $uses, 'keeps' => $r->user()->keeps($at),
+            'do' => in_array($r->input('do'), ['receive', 'count', 'move'], true) ? $r->input('do') : null, 'log' => StockMove::where('item_id', $item->id)->where('location_id', $at->id)->with(['user', 'supplier'])->latest('id')->take(12)->get()]);
     }
 
     private function mine(Request $r): Location
@@ -122,7 +145,7 @@ class StockController extends Controller
     public function receive(Request $r, Item $item)
     {
         $d = $r->validate(['qty' => 'required|integer|min:1|max:100000']);
-        StockDesk::receive($item, $l = $this->mine($r), (int) $d['qty']);
+        StockDesk::receive($item, $l = $this->mine($r), (int) $d['qty'], Supplier::from($r, 'stationery'));
 
         return siap(__(':n added to :place.', ['n' => $item->count((int) $d['qty']), 'place' => $l->name]));
     }
@@ -169,9 +192,9 @@ class StockController extends Controller
         $qty = (int) ($d['qty'] ?? 0);
         $at = $qty ? Location::where('stocked', true)->findOrFail($r->integer('at')) : null;
         unset($d['qty'], $d['at']);
-        DB::transaction(function () use ($d, $qty, $at) {
-            $i = Item::create(self::clean($d));
-            $qty && StockDesk::receive($i, $at, $qty);
+        DB::transaction(function () use ($r, $d, $qty, $at) {
+            $i = Item::create(self::clean($d) + ['supplier_id' => Supplier::from($r, 'stationery')]);
+            $qty && StockDesk::receive($i, $at, $qty, kind: 'open');
         });
 
         return siap(__(':what added.', ['what' => $d['name']]), route('stationery', $at ? ['at' => $at->id] : []));
@@ -184,7 +207,7 @@ class StockController extends Controller
 
     public function update(Request $r, Item $item)
     {
-        $item->update(self::clean($r->validate($this->rules($item))) + ['active' => ! $r->boolean('hide')]);
+        $item->update(self::clean($r->validate($this->rules($item))) + ['active' => ! $r->boolean('hide'), 'supplier_id' => Supplier::from($r, 'stationery')]);
 
         return siap(__('Changes saved.'));
     }
@@ -196,7 +219,7 @@ class StockController extends Controller
         $places = $this->places($r->user())->filter(fn ($l) => $r->user()->keeps($l))->values();
         $at = $places->firstWhere('id', $r->integer('at'));
 
-        return view('stock.buy', ['places' => $places, 'at' => $at, 'rows' => Stock::low()->whereIn('location_id', $at ? [$at->id] : $places->pluck('id'))->with(['item', 'location'])->get()->sortBy(fn ($s) => $s->location->name.'|'.$s->item->name)->groupBy('location_id')]);
+        return view('stock.buy', ['places' => $places, 'at' => $at, 'rows' => Stock::low()->whereIn('location_id', $at ? [$at->id] : $places->pluck('id'))->with(['item.supplier', 'location'])->get()->sortBy(fn ($s) => $s->location->name.'|'.$s->item->name)->groupBy('location_id')]);
     }
 
     /** Barang yang dah sampai masuk stok sekali gus. */
@@ -208,7 +231,7 @@ class StockController extends Controller
             foreach (Stock::whereIn('id', $d['got'])->with(['item', 'location'])->get() as $s) {
                 $q = (int) ($d['rows'][$s->id] ?? 0);
                 if ($q > 0 && $r->user()->keeps($s->location)) {
-                    StockDesk::receive($s->item, $s->location, $q);
+                    StockDesk::receive($s->item, $s->location, $q, $s->item->supplier_id);
                     $n++;
                 }
             }

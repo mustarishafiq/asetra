@@ -55,6 +55,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('admin', fn ($u) => $u->isAdmin());
         Gate::define('stock', fn ($u) => $u->isAdmin() || ($u->role === 'branch' && $u->location_id));
         // Pemilik sistem, dilantik dengan asetra:owner. Bukan peranan dalam syarikat.
+        Gate::define('reports', fn ($u) => $u->reads());
         Gate::define('operator', fn ($u) => $u->operator && $u->active);
         RateLimiter::for('login', fn (Request $r) => [
             Limit::perMinute(6)->by(Str::lower(is_string($r->input('email')) ? $r->input('email') : '').'|'.$r->ip()), Limit::perMinute(30)->by($r->ip()),

@@ -2,5 +2,6 @@
 <div class="fg"><x-f :l="__('Name')" n="name" :v="$a?->name" maxlength="80" :placeholder="__('Example: Marketing laptop')" required/><x-f :l="__('Location')" n="location_id" :v="$a?->location_id ?? auth()->user()->location_id" :opts="$places->pluck('name', 'id')"/>
 <x-f :l="__('Purchase price (RM)')" n="price" :v="$a ? number_format($a->price / 100, 2, '.', '') : null" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" required/><x-f :l="__('Bought on')" n="bought_on" type="date" :v="($a ? $a->bought_on : today())?->toDateString()" :max="today()->toDateString()"/>
 <x-f :l="__('Serial no.')" n="serial" :v="$a?->serial" maxlength="80"/><x-f :l="__('Warranty until')" n="warranty_on" type="date" :v="$a?->warranty_on?->toDateString()"/>
+<x-from :s="$a?->supplier" kind="devices" :label="__('Bought from')"/>
 @if ($a)<x-f :l="__('Asset tag')" n="tag" :v="$a->tag" maxlength="20" required/><x-f :l="__('Useful life (years)')" n="life" type="number" min="1" max="30" :v="$a->life"/><x-f :l="__('Note')" n="note" full><textarea name="note" maxlength="500">{{ $a->note }}</textarea></x-f>
 @else<x-f :l="__('Asset tag')" n="tag" maxlength="20" :placeholder="__('Next number if empty')"/><x-f :l="__('How many')" n="count" type="number" min="1" max="50" v="1" inputmode="numeric"/>@endif</div>

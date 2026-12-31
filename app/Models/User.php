@@ -77,6 +77,12 @@ class User extends Authenticatable implements HasLocalePreference
     }
 
     /** Admin semua lokasi. Ketua cawangan hanya lokasinya sendiri. */
+    /** Laporan duit untuk admin, kewangan dan pengurus besar. */
+    public function reads(): bool
+    {
+        return $this->isAdmin() || in_array($this->role, ['finance', 'gm'], true);
+    }
+
     public function keeps(?Location $l): bool
     {
         return $l && ($this->isAdmin() || ($this->role === 'branch' && $this->location_id === $l->id));

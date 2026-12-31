@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToTeam;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -20,6 +21,11 @@ class Licence extends Model
     }
 
     protected $hidden = ['key'];
+
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
+    }
 
     public function events(): HasMany
     {
@@ -76,6 +82,6 @@ class Licence extends Model
 
     public function log(string $kind, ?User $who = null): void
     {
-        $this->events()->create(['team_id' => $this->team_id, 'kind' => $kind, 'user_id' => $who?->id, 'by_id' => auth()->id()]);
+        $this->events()->create(['team_id' => $this->team_id, 'kind' => $kind, 'user_id' => $who?->id, 'by_id' => auth()->id(), 'cost' => in_array($kind, ['add', 'renew'], true) ? $this->cost : null]);
     }
 }

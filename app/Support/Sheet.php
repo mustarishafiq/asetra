@@ -18,10 +18,16 @@ class Sheet
             fputcsv($f, $head, escape: '');
             foreach ($rows as $r) {
                 // Teks yang bermula dengan = boleh jadi formula dalam Excel.
-                fputcsv($f, array_map(fn ($v) => is_string($v) && preg_match('/^[=+\-@\t\r]/', $v) ? "'".$v : $v, $r), escape: '');
+                fputcsv($f, array_map(fn ($v) => is_string($v) && ! is_numeric($v) && preg_match('/^[=+\-@\t\r]/', $v) ? "'".$v : $v, $r), escape: '');
             }
             fclose($f);
         }, $name.'-'.today()->toDateString().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Sen kepada nombor biasa supaya boleh dijumlah dalam Excel. */
+    public static function rm(int $sen): string
+    {
+        return number_format($sen / 100, 2, '.', '');
     }
 
     /** @return list<array<string,string>> baris pertama jadi nama lajur */
